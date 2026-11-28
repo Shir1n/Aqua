@@ -176,7 +176,7 @@ export default function Layout() {
         <nav className="sidebar-nav" aria-label="Navegación principal">
           <NavLink className={navLinkClass} to="/" end onClick={closeMenu}>
             <Icon name="dashboard" />
-            <span>Dashboard</span>
+            <span>Inicio</span>
           </NavLink>
           <NavLink className={navLinkClass} to="/candidatos" onClick={closeMenu}>
             <Icon name="users" />
