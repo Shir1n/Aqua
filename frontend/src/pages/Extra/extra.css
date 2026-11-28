@@ -21,3 +21,17 @@ html[data-theme=dark] .x-day-interactive:hover{background:rgba(36,160,206,.13);b
 html[data-theme=dark] .x-day-selected{background:rgba(20,147,193,.2)}
 html[data-theme=dark] .x-selected-date{color:#a4d9ed}
 @media(prefers-reduced-motion:reduce){.x-user-action,.x-day-interactive{transition:none}.x-user-action:hover,.x-day-interactive:hover{transform:none}}
+
+/* Gráfico de solicitudes por estado (antes en el Dashboard) */
+.x-card-spaced{margin-bottom:16px}
+.x-donut-wrap{display:flex;align-items:center;justify-content:space-around;gap:25px;flex-wrap:wrap}
+.x-donut{width:190px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex:none}
+.x-donut>div{width:67%;height:67%;border-radius:50%;background:var(--bs-body-bg,#fff);display:flex;align-items:center;justify-content:center;flex-direction:column}
+.x-donut strong{font-size:32px}
+.x-donut span{font-size:13px}
+.x-donut-legend{flex:1;max-width:300px;min-width:200px}
+.x-donut-legend>div{display:flex;justify-content:space-between;gap:14px;align-items:center;margin:13px 0}
+.x-donut-legend>div>span{display:flex;align-items:center;gap:8px}
+.x-donut-legend i{width:13px;height:13px;border-radius:4px;display:inline-block;flex:none}
+.x-donut-legend small{font-weight:400;color:#667d91}
+html[data-theme=dark] .x-donut>div{background:#172a37}

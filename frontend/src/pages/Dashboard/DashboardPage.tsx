@@ -1,103 +1,190 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
-import type { Candidato, Dashboard as DashboardData, Solicitud } from '../../types'
+import { useAuth } from '../../AuthContext'
+import type { Dashboard as DashboardData } from '../../types'
+import { useAgenda } from '../../components/agenda/useAgenda'
+import CalendarioMes from '../../components/agenda/CalendarioMes'
+import ListaCitas from '../../components/agenda/ListaCitas'
+import FormAgendarCita from '../../components/agenda/FormAgendarCita'
+import { desdeIso, diasSemana, fechaLarga, isoLocal, mesLocal, minutosHasta, nombreMes, sumarDias, sumarMeses } from '../../utils/fechas'
 import './dashboard.css'
 import './dashboard-atmosphere.css'
 import './dashboard-reference.css'
+import './inicio.css'
 import '../../styles/sigma-v3.css'
+import '../Extra/extra.css'
+import '../../components/agenda/agenda.css'
 
-function prettyDate(date: string) {
-  if (!date) return 'Sin fecha'
-  const d = new Date(`${date.slice(0, 10)}T12:00:00`)
-  return Number.isNaN(d.getTime()) ? date : new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: 'short' }).format(d)
+type Vista = 'dia' | 'semana' | 'mes'
+
+function saludo(h = new Date().getHours()) {
+  return h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'
 }
-function tone(estado: string) {
-  return estado === 'Finalizada' ? 'done' : estado === 'En proceso' ? 'progress' : 'pending'
-}
+const capitalizar = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
 export default function Dashboard() {
-  const [data, setData] = useState<DashboardData | null>(null)
-  const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
-  const [candidatos, setCandidatos] = useState<Candidato[]>([])
-  const [error, setError] = useState('')
-  useEffect(() => {
-    Promise.all([api.getDashboard(), api.listSolicitudes(), api.listCandidatos()])
-      .then(([d, s, c]) => { setData(d); setSolicitudes(s); setCandidatos(c) })
-      .catch((e) => setError(e instanceof Error ? e.message : 'No se pudo cargar el panel'))
-  }, [])
-  const recientes = useMemo(() => [...solicitudes].sort((a,b) => (b.creado_en || b.fecha_solicitud).localeCompare(a.creado_en || a.fecha_solicitud)).slice(0, 5), [solicitudes])
-  const sinAsignar = solicitudes.filter((s) => s.estado === 'Pendiente' && !s.responsable_id)
-  if (error) return <div className="alert alert-danger">{error}</div>
-  if (!data) return <div className="v3-loading">Cargando tu espacio de trabajo…</div>
-  const total = data.totalSolicitudes || 0
-  const summary = [
-    { title: 'Solicitudes activas', value: data.pendientes + data.enProceso, note: 'Pendientes y en proceso', color: 'blue', href: '/solicitudes' },
-    { title: 'Por revisar', value: data.pendientes, note: 'Esperando atención', color: 'amber', href: '/solicitudes' },
-    { title: 'Completadas', value: data.finalizadas, note: total ? `${Math.round(data.finalizadas / total * 100)}% del total` : 'Sin solicitudes', color: 'green', href: '/solicitudes' },
-    { title: 'Candidatos', value: data.totalCandidatos, note: 'Perfiles registrados', color: 'purple', href: '/candidatos' },
-  ]
-  const counts = [
-    { label: 'Pendientes', value: data.pendientes, color: '#f4a333' },
-    { label: 'En proceso', value: data.enProceso, color: '#239ee9' },
-    { label: 'Finalizadas', value: data.finalizadas, color: '#2bbf62' },
-  ]
-  const pct = (n: number) => total ? n / total * 100 : 0
-  const chart = `conic-gradient(#f4a333 0% ${pct(data.pendientes)}%, #239ee9 ${pct(data.pendientes)}% ${pct(data.pendientes + data.enProceso)}%, #2bbf62 ${pct(data.pendientes + data.enProceso)}% 100%)`
-  return <section className="v3 v3-dashboard v44-reference">
+  const { user } = useAuth()
+  const { citas, solicitudes, cargando, error, crear } = useAgenda()
+  const [resumen, setResumen] = useState<DashboardData | null>(null)
+  const [vista, setVista] = useState<Vista>('dia')
+  const hoy = isoLocal()
+  const [fecha, setFecha] = useState(hoy)
+  const [mesMini, setMesMini] = useState(mesLocal())
+  const [soloMias, setSoloMias] = useState(false)
+  const [mostrarForm, setMostrarForm] = useState(false)
+  const [fechaForm, setFechaForm] = useState(hoy)
+
+  useEffect(() => { api.getDashboard().then(setResumen).catch(() => setResumen(null)) }, [])
+
+  // Administración y jefatura ven todas las citas; pueden filtrar las propias.
+  const veTodo = user?.rol === 'Administrador' || user?.rol === 'Jefatura'
+  const visibles = useMemo(
+    () => (veTodo && soloMias ? citas.filter(c => c.evaluador_id === user?.id) : citas),
+    [citas, veTodo, soloMias, user?.id],
+  )
+  const citasHoy = visibles.filter(c => c.fecha === hoy)
+  const citasDia = visibles.filter(c => c.fecha === fecha)
+  const siguientes = visibles.filter(c => c.fecha > fecha).slice(0, 3)
+  const proxima = fecha === hoy ? citasDia.find(c => minutosHasta(c.fecha, c.hora) >= -15) : undefined
+
+  const solicitudesConCita = new Set(citas.filter(c => c.fecha >= hoy).map(c => c.solicitud_id))
+  const mias = user?.rol === 'Evaluador' ? solicitudes.filter(s => s.responsable_id === user.id) : solicitudes
+  const sinCita = mias.filter(s => s.estado !== 'Finalizada' && s.responsable_id && !solicitudesConCita.has(s.id))
+  const sinAsignar = user?.rol === 'Evaluador' ? [] : solicitudes.filter(s => s.estado !== 'Finalizada' && !s.responsable_id)
+
+  function irADia(f: string) {
+    setFecha(f)
+    setMesMini(f.slice(0, 7))
+    setVista('dia')
+  }
+  function abrirFormulario(f = fecha) {
+    setFechaForm(f < hoy ? hoy : f)
+    setMostrarForm(true)
+  }
+  function moverFecha(paso: number) {
+    const nueva = vista === 'mes'
+      ? `${sumarMeses(fecha.slice(0, 7), paso)}-01`
+      : sumarDias(fecha, vista === 'semana' ? paso * 7 : paso)
+    setFecha(nueva)
+    setMesMini(nueva.slice(0, 7))
+  }
+
+  if (cargando) return <div className="v3-loading">Cargando tu agenda…</div>
+
+  const tituloPeriodo = vista === 'dia'
+    ? (fecha === hoy ? 'Hoy' : capitalizar(fechaLarga(fecha)))
+    : vista === 'semana'
+      ? `Semana del ${desdeIso(diasSemana(fecha)[0]).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })}`
+      : nombreMes(fecha.slice(0, 7))
+
+  return <section className="v3 v3-dashboard v44-reference in-page">
     <div className="v3-page-head">
-      <div><div className="v3-overline"><span className="v3-live-dot" /> CENTRO DE OPERACIONES</div><h1>Panel de control</h1><p>Todo tu proceso de evaluación, en un solo lugar.</p></div>
-      <div className="v3-head-actions"><Link className="v3-btn v3-btn-ghost" to="/candidatos/nuevo">+ Nuevo candidato</Link><Link className="v3-btn v3-btn-primary" to="/solicitudes/nueva">+ Nueva solicitud</Link></div>
-    </div>
-    <div className="v44-metrics">
-      {[
-        { title: 'Candidatos', value: data.totalCandidatos, icon: '♧', href: '/candidatos' },
-        { title: 'Solicitudes', value: total, icon: '▤', href: '/solicitudes' },
-        { title: 'En proceso', value: data.enProceso, icon: '⌁', href: '/solicitudes' },
-        { title: 'Finalizadas', value: data.finalizadas, icon: '✓', href: '/solicitudes' },
-      ].map(m => <Link key={m.title} to={m.href} className="v44-metric">
-        <span className="v44-metric-icon" aria-hidden="true">{m.icon}</span>
-        <span><strong>{m.title}</strong><b>{m.value}</b></span>
-      </Link>)}
-    </div>
-    <div className="v44-overview">
-      <article className="v44-card">
-        <h2><span aria-hidden="true">▥</span> Solicitudes por estado</h2>
-        <div className="v44-chart-content">
-          <div className="v44-donut" style={{background: total ? chart : '#d9e5ef'}} aria-label={`${total} solicitudes en total`}>
-            <div><strong>{total}</strong><span>Solicitudes</span></div>
-          </div>
-          <div className="v44-chart-legend">
-            {counts.map(c => <div key={c.label}><span><i style={{background:c.color}} />{c.label}</span><strong>{c.value} <small>({Math.round(pct(c.value))}%)</small></strong></div>)}
-          </div>
-        </div>
-      </article>
-      <article className="v44-card">
-        <div className="v44-card-title"><h2><span aria-hidden="true">▦</span> Actividad reciente</h2><Link to="/agenda">Ver calendario →</Link></div>
-        <div className="v44-activity">
-          {recientes.slice(0, 3).map(s => <Link to={`/solicitudes/${s.id}`} state={{ returnTo: "/" }} key={s.id}>
-            <span className="v44-activity-icon" aria-hidden="true">▣</span>
-            <span className="v44-activity-info"><strong>Solicitud #{s.id} · {s.candidato_nombre}</strong><small>{prettyDate(s.fecha_solicitud)} · {s.cargo}</small></span>
-            <em className={`v3-status ${tone(s.estado)}`}>{s.estado}</em>
-          </Link>)}
-          {!recientes.length && <p>No hay solicitudes registradas todavía.</p>}
-        </div>
-      </article>
-    </div>
-    <div className="v3-dashboard-body">
-      <div className="v3-dashboard-primary">
-        <article className="v3-panel">
-          <header className="v3-panel-head"><div><span className="v3-overline">SEGUIMIENTO EN TIEMPO REAL</span><h2>Solicitudes recientes</h2><p>Accede directamente a los últimos movimientos.</p></div><Link to="/solicitudes" className="v3-text-link">Ver todas →</Link></header>
-          <div className="v3-recent-list">
-            {recientes.map(s => <Link to={`/solicitudes/${s.id}`} state={{ returnTo: "/" }} key={s.id} className="v3-recent-row"><span className="v3-recent-number">#{s.id}</span><span className="v3-recent-main"><strong>{s.candidato_nombre}</strong><small>{s.cargo}</small></span><span className={`v3-status ${tone(s.estado)}`}>{s.estado}</span><time>{prettyDate(s.fecha_solicitud)}</time><span className="v3-row-chevron">›</span></Link>)}
-            {!recientes.length && <div className="v3-empty">Todavía no hay solicitudes. <Link to="/solicitudes/nueva">Crear la primera →</Link></div>}
-          </div>
-        </article>
-        <article className="v3-panel v3-shortcuts"><header className="v3-panel-head"><div><span className="v3-overline">ACCESOS DIRECTOS</span><h2>¿Qué necesitas hacer?</h2></div></header><div className="v3-shortcut-grid"><Link to="/solicitudes/nueva"><span className="v3-shortcut-symbol">＋</span><strong>Crear solicitud</strong><small>Iniciar una evaluación</small><b>→</b></Link><Link to="/candidatos/nuevo"><span className="v3-shortcut-symbol">◎</span><strong>Registrar candidato</strong><small>Agregar un perfil</small><b>→</b></Link><Link to="/solicitudes"><span className="v3-shortcut-symbol">☷</span><strong>Gestionar solicitudes</strong><small>Consultar y evaluar</small><b>→</b></Link></div></article>
+      <div>
+        <div className="v3-overline"><span className="v3-live-dot" /> MI AGENDA</div>
+        <h1>{saludo()}{user?.nombre ? `, ${user.nombre.split(' ')[0]}` : ''}</h1>
+        <p>{capitalizar(fechaLarga(hoy))} · {citasHoy.length
+          ? <>Hoy tienes <strong>{citasHoy.length} {citasHoy.length === 1 ? 'cita' : 'citas'}</strong></>
+          : 'Hoy no tienes citas agendadas'}</p>
       </div>
-      <aside className="v3-dashboard-aside">
-        <article className="v3-panel v3-priority"><header className="v3-panel-head"><div><span className="v3-overline">PRIORIDADES</span><h2>Necesita tu atención</h2></div></header><div className="v3-priority-number">{sinAsignar.length}<span>sin asignar</span></div><p>Solicitudes pendientes que aún no tienen evaluador responsable.</p>{sinAsignar.length ? <div className="v3-priority-items">{sinAsignar.slice(0, 3).map(s => <Link to={`/solicitudes/${s.id}`} state={{ returnTo: "/" }} key={s.id}>#{s.id} · {s.candidato_nombre}<span>→</span></Link>)}</div> : <div className="v3-all-clear">✓ No hay solicitudes pendientes sin responsable.</div>}<Link to="/solicitudes" className="v3-text-link">Revisar solicitudes →</Link></article>
-        <article className="v3-panel v3-distribution"><header className="v3-panel-head"><div><span className="v3-overline">ESTADO DEL PROCESO</span><h2>Distribución</h2></div><span className="v3-total-chip">{total} total</span></header><div className="v3-distribution-bar" aria-label="Distribución por estado">{total > 0 && <><span className="pending" style={{width:`${data.pendientes / total * 100}%`}}/><span className="progress" style={{width:`${data.enProceso / total * 100}%`}}/><span className="done" style={{width:`${data.finalizadas / total * 100}%`}}/></>}</div><div className="v3-legend">{[['Pendientes',data.pendientes,'pending'],['En proceso',data.enProceso,'progress'],['Finalizadas',data.finalizadas,'done']].map(([label,count,kind])=><div key={label}><span><i className={`v3-dot ${kind}`}/>{label}</span><strong>{count}</strong></div>)}</div></article>
-        <div className="v3-footnote">Información sincronizada con SIGMA-Aqua · {candidatos.length} perfiles disponibles</div>
+      <div className="v3-head-actions">
+        <button type="button" className="v3-btn v3-btn-ghost" onClick={() => abrirFormulario()}>+ Agendar cita</button>
+        <Link className="v3-btn v3-btn-primary" to="/solicitudes/nueva">+ Nueva solicitud</Link>
+      </div>
+    </div>
+
+    {error && <div className="alert alert-danger">{error}</div>}
+
+    <div className="in-layout">
+      <div className="in-col">
+      <article className="v44-card in-main">
+        <header className="in-main-head">
+          <div className="in-period">
+            <button type="button" aria-label="Anterior" onClick={() => moverFecha(-1)}>‹</button>
+            <h2>{tituloPeriodo}</h2>
+            <button type="button" aria-label="Siguiente" onClick={() => moverFecha(1)}>›</button>
+            {fecha !== hoy && <button type="button" className="in-today" onClick={() => irADia(hoy)}>Hoy</button>}
+          </div>
+          <div className="in-tabs" role="tablist" aria-label="Vista de la agenda">
+            {([['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']] as const).map(([v, label]) =>
+              <button key={v} type="button" role="tab" aria-selected={vista === v} className={vista === v ? 'active' : ''} onClick={() => setVista(v)}>{label}</button>)}
+          </div>
+        </header>
+        {veTodo && <label className="in-filter"><input type="checkbox" checked={soloMias} onChange={e => setSoloMias(e.target.checked)} /> Solo mis citas</label>}
+
+        {vista === 'dia' && <ListaCitas
+          citas={citasDia}
+          solicitudes={solicitudes}
+          destacada={proxima?.id}
+          vacio={<>No hay citas {fecha === hoy ? 'para hoy' : 'este día'}. <button type="button" className="in-link" onClick={() => abrirFormulario()}>Agendar una →</button></>}
+        />}
+        {vista === 'dia' && siguientes.length > 0 && <section className="in-upcoming">
+          <h3>Próximas citas</h3>
+          <ListaCitas citas={siguientes} solicitudes={solicitudes} mostrarFecha />
+          <button type="button" className="in-link" onClick={() => setVista('semana')}>Ver la semana →</button>
+        </section>}
+
+        {vista === 'semana' && <div className="in-week">
+          {diasSemana(fecha).map(d => {
+            const delDia = visibles.filter(c => c.fecha === d)
+            return <section key={d} className={d === hoy ? 'in-week-today' : ''}>
+              <h3><button type="button" className="in-link" onClick={() => irADia(d)}>{capitalizar(fechaLarga(d))}</button>{d === hoy && <span>Hoy</span>}</h3>
+              {delDia.length ? <ListaCitas citas={delDia} solicitudes={solicitudes} /> : <p className="in-week-empty">Sin citas</p>}
+            </section>
+          })}
+        </div>}
+
+        {vista === 'mes' && <CalendarioMes mes={fecha.slice(0, 7)} citas={visibles} seleccionada={fecha} onSeleccionar={irADia} returnTo="/" />}
+      </article>
+
+      <div className="in-bottom">
+        <article className="v44-card">
+          <h2 className="in-card-title">Necesita tu atención</h2>
+          {sinAsignar.length > 0 && <div className="in-attention">
+            <p><strong>{sinAsignar.length}</strong> {sinAsignar.length === 1 ? 'solicitud sin responsable' : 'solicitudes sin responsable'}</p>
+            {sinAsignar.slice(0, 3).map(s => <Link key={s.id} to={`/solicitudes/${s.id}`} state={{ returnTo: '/' }}>#{s.id} · {s.candidato_nombre}<span>→</span></Link>)}
+          </div>}
+          <div className="in-attention">
+            <p><strong>{sinCita.length}</strong> {sinCita.length === 1 ? 'solicitud activa sin cita agendada' : 'solicitudes activas sin cita agendada'}</p>
+            {sinCita.slice(0, 4).map(s => <Link key={s.id} to={`/solicitudes/${s.id}`} state={{ returnTo: '/' }}>#{s.id} · {s.candidato_nombre}<span>→</span></Link>)}
+          </div>
+          {!sinAsignar.length && !sinCita.length && <div className="v3-all-clear">✓ Todo al día.</div>}
+        </article>
+
+        {resumen && <article className="v44-card">
+          <h2 className="in-card-title">Resumen de solicitudes</h2>
+          <div className="in-counters">
+            <Link to="/solicitudes" className="in-pending"><b>{resumen.pendientes}</b><span>Pendientes</span></Link>
+            <Link to="/solicitudes" className="in-progress"><b>{resumen.enProceso}</b><span>En proceso</span></Link>
+            <Link to="/solicitudes" className="in-done"><b>{resumen.finalizadas}</b><span>Finalizadas</span></Link>
+          </div>
+          <Link to="/estadisticas" className="in-more">Ver estadísticas →</Link>
+        </article>}
+      </div>
+      </div>
+
+      <aside className={`in-aside${mostrarForm ? "" : " in-aside-sticky"}`}>
+        {mostrarForm && <article className="v44-card">
+          <h2 className="in-card-title">Agendar cita</h2>
+          <FormAgendarCita
+            solicitudes={solicitudes}
+            fecha={fechaForm}
+            onFechaChange={setFechaForm}
+            onGuardar={async body => { await crear(body); setMostrarForm(false); irADia(body.fecha) }}
+            onCancelar={() => setMostrarForm(false)}
+          />
+        </article>}
+
+        <article className="v44-card">
+          <div className="ag-month-nav">
+            <button type="button" aria-label="Mes anterior" onClick={() => setMesMini(sumarMeses(mesMini, -1))}>‹</button>
+            <strong>{nombreMes(mesMini)}</strong>
+            <button type="button" aria-label="Mes siguiente" onClick={() => setMesMini(sumarMeses(mesMini, 1))}>›</button>
+          </div>
+          <CalendarioMes compacto mes={mesMini} citas={visibles} seleccionada={fecha} onSeleccionar={irADia} />
+          <Link to="/agenda" className="in-more">Abrir calendario completo →</Link>
+        </article>
+
       </aside>
     </div>
   </section>
