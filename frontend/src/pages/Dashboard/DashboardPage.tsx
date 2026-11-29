@@ -8,7 +8,7 @@ import CalendarioMes from '../../components/agenda/CalendarioMes'
 import ListaCitas from '../../components/agenda/ListaCitas'
 import FormAgendarCita from '../../components/agenda/FormAgendarCita'
 import AvisoCitaGuardada from '../../components/agenda/AvisoCitaGuardada'
-import { desdeIso, diasSemana, fechaLarga, isoLocal, mesLocal, minutosHasta, nombreMes, sumarDias, sumarMeses } from '../../utils/fechas'
+import { desdeIso, diasSemana, fechaLarga, isoLocal, minutosHasta, nombreMes, sumarDias, sumarMeses } from '../../utils/fechas'
 import './dashboard.css'
 import './dashboard-atmosphere.css'
 import './dashboard-reference.css'
@@ -32,14 +32,13 @@ export default function Dashboard() {
   const [vista, setVista] = useState<Vista>('dia')
   const hoy = isoLocal()
   const [fecha, setFecha] = useState(hoy)
-  const [mesMini, setMesMini] = useState(mesLocal())
   const [soloMias, setSoloMias] = useState(false)
   const [mostrarForm, setMostrarForm] = useState(false)
   const [fechaForm, setFechaForm] = useState(hoy)
 
   useEffect(() => { api.getDashboard().then(setResumen).catch(() => setResumen(null)) }, [])
 
-  // Al abrir el formulario, llevarlo a la vista (en pantallas angostas queda al final de la página).
+  // Al abrir el formulario, llevarlo a la vista (por si la página está desplazada).
   const formRef = useRef<HTMLElement>(null)
   const [aperturasForm, setAperturasForm] = useState(0)
   useEffect(() => {
@@ -66,7 +65,6 @@ export default function Dashboard() {
 
   function irADia(f: string) {
     setFecha(f)
-    setMesMini(f.slice(0, 7))
     setVista('dia')
   }
   function abrirFormulario(f = fecha) {
@@ -79,7 +77,6 @@ export default function Dashboard() {
       ? `${sumarMeses(fecha.slice(0, 7), paso)}-01`
       : sumarDias(fecha, vista === 'semana' ? paso * 7 : paso)
     setFecha(nueva)
-    setMesMini(nueva.slice(0, 7))
   }
 
   if (cargando) return <div className="v3-loading">Cargando tu agenda…</div>
@@ -108,8 +105,18 @@ export default function Dashboard() {
     {error && <div className="alert alert-danger">{error}</div>}
     {ultimaCreada && <AvisoCitaGuardada cita={ultimaCreada} onCerrar={cerrarAviso} />}
 
-    <div className="in-layout">
-      <div className="in-col">
+    {mostrarForm && <article className="v44-card in-form-card" ref={formRef}>
+      <h2 className="in-card-title">Agendar cita</h2>
+      <FormAgendarCita
+        solicitudes={solicitudes}
+        fecha={fechaForm}
+        onFechaChange={setFechaForm}
+        onGuardar={async body => { await crear(body); setMostrarForm(false); irADia(body.fecha) }}
+        onCancelar={() => setMostrarForm(false)}
+      />
+    </article>}
+
+    <div className="in-stack">
       <article className="v44-card in-main">
         <header className="in-main-head">
           <div className="in-period">
@@ -175,31 +182,6 @@ export default function Dashboard() {
           <Link to="/estadisticas" className="in-more">Ver estadísticas →</Link>
         </article>}
       </div>
-      </div>
-
-      <aside className={`in-aside${mostrarForm ? "" : " in-aside-sticky"}`}>
-        {mostrarForm && <article className="v44-card in-form-card" ref={formRef}>
-          <h2 className="in-card-title">Agendar cita</h2>
-          <FormAgendarCita
-            solicitudes={solicitudes}
-            fecha={fechaForm}
-            onFechaChange={setFechaForm}
-            onGuardar={async body => { await crear(body); setMostrarForm(false); irADia(body.fecha) }}
-            onCancelar={() => setMostrarForm(false)}
-          />
-        </article>}
-
-        <article className="v44-card">
-          <div className="ag-month-nav">
-            <button type="button" aria-label="Mes anterior" onClick={() => setMesMini(sumarMeses(mesMini, -1))}>‹</button>
-            <strong>{nombreMes(mesMini)}</strong>
-            <button type="button" aria-label="Mes siguiente" onClick={() => setMesMini(sumarMeses(mesMini, 1))}>›</button>
-          </div>
-          <CalendarioMes compacto mes={mesMini} citas={visibles} seleccionada={fecha} onSeleccionar={irADia} />
-          <button type="button" className="in-more in-link" onClick={() => { setFecha(fecha.startsWith(mesMini) ? fecha : `${mesMini}-01`); setVista('mes') }}>Ver mes completo →</button>
-        </article>
-
-      </aside>
     </div>
   </section>
 }

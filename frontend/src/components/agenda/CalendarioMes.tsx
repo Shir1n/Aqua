@@ -7,29 +7,30 @@ interface Props {
   citas: EventoAgenda[]
   seleccionada?: string
   onSeleccionar: (fecha: string) => void
-  /** Versión compacta: muestra puntos en vez del detalle de cada cita. */
-  compacto?: boolean
   returnTo?: string
 }
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
-const DIAS_CORTOS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+/** Citas visibles por día; el resto se resume en "+N más" (al tocar el día se ven todas). */
+const MAX_POR_DIA = 2
 
-export default function CalendarioMes({ mes, citas, seleccionada, onSeleccionar, compacto = false, returnTo = '/' }: Props) {
+export default function CalendarioMes({ mes, citas, seleccionada, onSeleccionar, returnTo = '/' }: Props) {
   const hoy = isoLocal()
   const porDia = new Map<string, EventoAgenda[]>()
   for (const c of citas) porDia.set(c.fecha, [...(porDia.get(c.fecha) ?? []), c])
 
   return (
-    <div className={`x-calendar${compacto ? ' ag-mini' : ''}`}>
-      {(compacto ? DIAS_CORTOS : DIAS).map((d, i) => <strong key={i}>{d}</strong>)}
+    <div className="x-calendar">
+      {DIAS.map(d => <strong key={d}>{d}</strong>)}
       {celdasMes(mes).map((fecha, i) => {
         if (!fecha) return <div key={i} className="x-day x-day-empty" />
         const delDia = porDia.get(fecha) ?? []
         const clases = ['x-day', 'x-day-interactive']
         if (fecha === seleccionada) clases.push('x-day-selected')
         if (fecha === hoy) clases.push('ag-today')
+        if (delDia.length) clases.push('ag-has')
         const dia = Number(fecha.slice(8))
+        const resto = delDia.length - MAX_POR_DIA
         return (
           <div key={fecha} className={clases.join(' ')} onClick={() => onSeleccionar(fecha)}>
             <button
@@ -39,13 +40,12 @@ export default function CalendarioMes({ mes, citas, seleccionada, onSeleccionar,
               aria-pressed={fecha === seleccionada}
               onClick={e => { e.stopPropagation(); onSeleccionar(fecha) }}
             >{dia}</button>
-            {compacto
-              ? delDia.length > 0 && <span className="ag-dots" aria-hidden="true">{delDia.slice(0, 3).map(c => <i key={c.id} />)}</span>
-              : delDia.map(c => (
-                <Link key={c.id} title={`${c.candidato_nombre} · ${c.hora}`} to={`/solicitudes/${c.solicitud_id}`} state={{ returnTo }} onClick={e => e.stopPropagation()}>
-                  {c.hora} {c.candidato_nombre}
-                </Link>
-              ))}
+            {delDia.slice(0, MAX_POR_DIA).map(c => (
+              <Link key={c.id} title={`${c.hora} · ${c.candidato_nombre}`} to={`/solicitudes/${c.solicitud_id}`} state={{ returnTo }} onClick={e => e.stopPropagation()}>
+                <b>{c.hora}</b> {c.candidato_nombre}
+              </Link>
+            ))}
+            {resto > 0 && <span className="ag-more">+{resto} más</span>}
           </div>
         )
       })}

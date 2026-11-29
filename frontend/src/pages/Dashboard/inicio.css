@@ -1,6 +1,7 @@
 /* SIGMA-Aqua — Inicio: agenda como pantalla principal */
 .in-page .v3-page-head p strong{color:#0b6f95}
-.in-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:20px;align-items:start}
+/* Una sola columna: agenda a todo el ancho y, debajo, las tarjetas de seguimiento */
+.in-stack{display:grid;gap:20px}
 .in-main{display:grid;gap:14px}
 .in-main-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .in-period{display:flex;align-items:center;gap:8px}
@@ -20,8 +21,6 @@
 .in-week h3 .in-link{color:inherit;font-size:14px}
 .in-week h3 span{font-size:10px;font-weight:800;background:#159ac6;color:#fff;border-radius:20px;padding:2px 8px}
 .in-week-empty{margin:0;font-size:12px;color:#8398a8;padding-left:2px}
-.in-aside{display:grid;gap:20px}
-.in-aside .v44-card{padding:20px}
 .in-card-title{font-size:17px!important;margin:0 0 14px!important}
 .in-more{display:inline-block;margin-top:14px;font-size:13px;font-weight:700;color:#0878b4;text-decoration:none}
 .in-attention{display:grid;gap:6px;margin-bottom:14px}
@@ -38,12 +37,7 @@
 .in-counters .in-done{background:#dff6e9;color:#16835b}
 html[data-theme=dark] .in-attention p,html[data-theme=dark] .in-filter{color:#9fb5c4}
 html[data-theme=dark] .in-page .v3-page-head p strong{color:#9fe2f7}
-/* El minicalendario acompaña el scroll en pantallas anchas */
-@media(min-width:1001px){.in-aside-sticky{position:sticky;top:82px}}
-@media(max-width:1000px){.in-layout{grid-template-columns:1fr}}
 @media(max-width:640px){.in-period h2{font-size:17px}.in-tabs button{padding:6px 10px}}
-/* Columna principal: agenda + tarjetas de seguimiento debajo, para que no quede espacio vacío */
-.in-col{display:grid;gap:20px;min-width:0}
 .in-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 .in-bottom .v44-card{padding:20px}
 .in-upcoming{display:grid;gap:8px;border-top:1px solid var(--bs-border-color,#e0e9ef);padding-top:14px}
@@ -52,4 +46,8 @@ html[data-theme=dark] .in-page .v3-page-head p strong{color:#9fe2f7}
 html[data-theme=dark] .in-upcoming h3{color:#9fb5c4}
 html[data-theme=dark] .in-upcoming{border-color:#2b4050}
 @media(max-width:700px){.in-bottom{grid-template-columns:1fr}}
-.in-form-card{scroll-margin-top:80px}
+/* Formulario de agendar: arriba de la agenda, campos en fila en pantallas anchas */
+.in-form-card{scroll-margin-top:80px;margin-bottom:20px;padding:20px!important}
+.in-form-card .x-form{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);align-items:end}
+.in-form-card .x-form>:not(label),.in-form-card .x-form>label:has(textarea){grid-column:1/-1}
+@media(max-width:700px){.in-form-card .x-form{grid-template-columns:1fr}}
