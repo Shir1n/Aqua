@@ -8,9 +8,11 @@ export const DATA_DIR = resolve(__dirname, '..', 'data')
 export const SOLICITUDES_DIR = join(DATA_DIR, 'solicitudes')
 export const UPLOADS_TMP_DIR = join(DATA_DIR, 'uploads', 'tmp')
 export const PLANTILLAS_DIR = resolve(__dirname, '..', '..', 'plantillas')
+export const POSTULACIONES_DIR = join(DATA_DIR, 'postulaciones')
 
 mkdirSync(SOLICITUDES_DIR, { recursive: true })
 mkdirSync(UPLOADS_TMP_DIR, { recursive: true })
+mkdirSync(POSTULACIONES_DIR, { recursive: true })
 
 // Familia visible → código usado para resolver plantillas (<COD>-informe.xlsx / <COD>-pauta.docx).
 export const CODIGOS_FAMILIA = {
@@ -132,4 +134,34 @@ export function borrarCarpeta(carpeta) {
   const abs = rutaAbsoluta(carpeta)
   if (!abs.startsWith(SOLICITUDES_DIR + sep)) return
   rmSync(abs, { recursive: true, force: true })
+}
+
+/**
+ * Carpeta privada de una postulación del portal: data/postulaciones/<id>_<Nombre>/CV_<Nombre>.<ext>.
+ * Mueve el CV subido (archivo temporal de multer) y devuelve la carpeta y el documento a registrar.
+ */
+export function crearCarpetaPostulacion({ postulacionId, nombre, cv }) {
+  const normalizado = normalizarNombre(nombre)
+  const carpetaAbs = join(POSTULACIONES_DIR, `${String(postulacionId).padStart(4, '0')}_${normalizado}`)
+  mkdirSync(carpetaAbs, { recursive: false })
+  try {
+    const destino = join(carpetaAbs, `CV_${normalizado}${extname(cv.originalname).toLowerCase()}`)
+    renameSync(cv.path, destino)
+    return {
+      carpeta: relative(DATA_DIR, carpetaAbs).split(sep).join('/'),
+      carpetaAbs,
+      documento: { tipo: 'cv', nombre: destino.slice(carpetaAbs.length + 1), ruta: relative(DATA_DIR, destino).split(sep).join('/') },
+    }
+  } catch (err) {
+    rmSync(carpetaAbs, { recursive: true, force: true })
+    throw err
+  }
+}
+
+/** Copia un archivo guardado (ruta relativa a DATA_DIR) a un temporal, con la forma de un archivo de multer. */
+export function copiarATemporal(ruta, nombreOriginal) {
+  const origen = rutaAbsoluta(ruta)
+  const destino = join(UPLOADS_TMP_DIR, `copia-${Date.now()}-${Math.random().toString(36).slice(2)}${extname(nombreOriginal).toLowerCase()}`)
+  copyFileSync(origen, destino)
+  return { path: destino, originalname: nombreOriginal }
 }

@@ -1,0 +1,29 @@
+/* Ofertas y postulaciones en el panel (prefijo of-), sobre los estilos x- de extra.css. */
+.of-link-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.of-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.of-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.of-tabs button { border: 1px solid #a8c3d3; border-radius: 999px; padding: 6px 12px; background: transparent; color: inherit; font-size: 13px; font-weight: 600; }
+.of-tabs button.active { background: #0a83ac; border-color: #0a83ac; color: #fcfdfd; }
+.of-tabs button span { margin-left: 4px; opacity: .8; }
+.of-search { flex: 1; min-width: 220px; }
+.of-filter { width: auto; min-width: 200px; }
+.of-sub { font-size: 12px; color: #6e8ca2; }
+.of-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eef2f4; color: #4a5f6c; vertical-align: middle; }
+.of-badge.on { background: #dff3ea; color: #1f6b48; }
+.of-badge.mid { background: #e1eefb; color: #1d5b8f; }
+.of-badge.off { background: #f8e3e3; color: #9b2c2c; }
+.of-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.of-actions a { text-decoration: none; }
+.of-danger { color: #b42318 !important; border-color: #e7b4ae !important; }
+.of-publish { background: #1f7a52; }
+.of-form { max-width: 980px; }
+.of-dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
+.of-dl dt { color: #6e8ca2; font-weight: 600; }
+.of-dl dd { margin: 0; overflow-wrap: anywhere; }
+.of-mono { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; }
+.of-mensaje { white-space: pre-line; font-size: 14px; line-height: 1.6; }
+.of-derivar { padding: 16px; border: 1px solid var(--bs-border-color, #dce7ef); border-radius: 12px; }
+.of-derivar h3 { font-size: 15px; font-weight: 800; margin: 0 0 6px; }
+.of-derivar p { font-size: 13px; color: #6e8ca2; }
+html[data-theme=dark] .of-badge { background: #2b4050; color: #d7e4ec; }
+html[data-theme=dark] .of-derivar { border-color: #2b4050; }

@@ -10,6 +10,8 @@ import dashboardRoutes from './routes/dashboard.js'
 import solicitudRoutes from './routes/solicitud.js'
 import extraRoutes from './routes/extra.js'
 import documentosRoutes from './routes/documentos.js'
+import ofertasRoutes, { publico as portalRoutes } from './routes/ofertas.js'
+import postulacionesRoutes from './routes/postulaciones.js'
 import { requireAuth } from './security.js'
 
 initDb()
@@ -21,7 +23,11 @@ app.use(express.json())
 app.use('/api/auth', authRoutes)
 // Formulario público de solicitud (app solicitud/): no requiere sesión.
 app.use('/api/solicitud', solicitudRoutes)
+// Portal público de empleos: ofertas publicadas y postulación con CV, sin sesión.
+app.use('/api/publico', portalRoutes)
 app.use('/api', requireAuth)
+app.use('/api/ofertas', ofertasRoutes)
+app.use('/api/postulaciones', postulacionesRoutes)
 app.use('/api/extra', extraRoutes)
 app.use('/api/candidatos', candidatosRoutes)
 app.use('/api/solicitudes', solicitudesRoutes)

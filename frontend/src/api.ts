@@ -1,7 +1,7 @@
 import type { Candidato, Dashboard, Documento, Evaluacion, Solicitud, Usuario } from './types'
 import { clearSession, getToken } from './session'
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getToken()
   const res = await fetch(path, {
     ...options,
@@ -48,7 +48,7 @@ export interface EvaluacionInput {
 }
 
 // Descarga autenticada (un <a href> no envía el token de sesión).
-async function descargarArchivo(path: string, nombre: string) {
+export async function descargarArchivo(path: string, nombre: string) {
   const token = getToken()
   const res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   if (!res.ok) {

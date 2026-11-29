@@ -16,8 +16,19 @@ import KanbanPage from './pages/Extra/KanbanPage'
 import BusquedaPage from './pages/Extra/BusquedaPage'
 import HistorialCandidatoPage from './pages/Extra/HistorialCandidatoPage'
 import HerramientasPage from './pages/Extra/HerramientasPage'
+import PortalPage from './pages/Portal/PortalPage'
+import OfertaPublicaPage from './pages/Portal/OfertaPublicaPage'
+import PostularPage from './pages/Portal/PostularPage'
+import OfertasPage from './pages/Ofertas/OfertasPage'
+import OfertaFormPage from './pages/Ofertas/OfertaFormPage'
+import PostulacionesPage from './pages/Ofertas/PostulacionesPage'
+import PostulacionDetallePage from './pages/Ofertas/PostulacionDetallePage'
 
 function AdminOnly({children}:{children:ReactNode}) { const {user}=useAuth(); return user?.rol==='Administrador'?<>{children}</>:<Navigate to="/" replace/> }
+
+// Ofertas y postulaciones: solo los roles que reclutan (la API aplica la misma regla).
+export const ROLES_RECLUTAMIENTO = ['Administrador', 'Analista', 'Jefatura']
+function Reclutamiento({children}:{children:ReactNode}) { const {user}=useAuth(); return ROLES_RECLUTAMIENTO.includes(user?.rol ?? '')?<>{children}</>:<Navigate to="/" replace/> }
 
 function Protected({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -31,6 +42,10 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<RegisterPage />} />
+          {/* Portal público de empleos: sin sesión */}
+          <Route path="/empleos" element={<PortalPage />} />
+          <Route path="/empleos/:id" element={<OfertaPublicaPage />} />
+          <Route path="/empleos/:id/postular" element={<PostularPage />} />
           <Route
             element={
               <Protected>
@@ -53,6 +68,11 @@ export default function App() {
             <Route path="/agenda" element={<Navigate to="/" replace />}/>
             <Route path="/estadisticas" element={<EstadisticasPage/>}/>
             <Route path="/usuarios" element={<AdminOnly><UsuariosPage/></AdminOnly>}/>
+            <Route path="/ofertas" element={<Reclutamiento><OfertasPage/></Reclutamiento>}/>
+            <Route path="/ofertas/nueva" element={<Reclutamiento><OfertaFormPage/></Reclutamiento>}/>
+            <Route path="/ofertas/:id/editar" element={<Reclutamiento><OfertaFormPage/></Reclutamiento>}/>
+            <Route path="/postulaciones" element={<Reclutamiento><PostulacionesPage/></Reclutamiento>}/>
+            <Route path="/postulaciones/:id" element={<Reclutamiento><PostulacionDetallePage/></Reclutamiento>}/>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

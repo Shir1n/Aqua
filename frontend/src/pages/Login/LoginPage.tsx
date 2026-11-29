@@ -335,6 +335,9 @@ export default function Login() {
             <p style={{ margin: '18px 0 0', textAlign: 'center', color: '#344451', fontSize: 14 }}>
               ¿No tienes una cuenta? <Link to="/register" style={{ color: '#344451', fontWeight: 700 }}>Regístrate</Link>
             </p>
+            <p style={{ margin: '10px 0 0', textAlign: 'center', color: '#344451', fontSize: 14 }}>
+              ¿Buscas trabajo? <Link to="/empleos" style={{ color: '#17707A', fontWeight: 700 }}>Ver ofertas laborales</Link>
+            </p>
           </form>
         </div>
       </section>
