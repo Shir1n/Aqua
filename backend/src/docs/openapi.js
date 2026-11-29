@@ -3,6 +3,8 @@
 // Al agregar o cambiar un endpoint, actualiza también este archivo (la prueba de
 // documentación compara las rutas de Express con las que aparecen aquí).
 
+import { esquemaParaGemini } from '../ia.js'
+
 const FAMILIAS = ['Profesional A', 'Profesional B C', 'Técnico A', 'Técnico B C', 'Operario Calificado', 'Supervisor B', 'Jefatura']
 const ROLES = ['Administrador', 'Analista', 'Evaluador', 'Jefatura']
 const ESTADOS = ['Pendiente', 'En proceso', 'Finalizada']
@@ -21,8 +23,10 @@ const DESCRIPCION_ERROR = {
   403: 'Sesión válida, pero el rol no tiene permiso',
   404: 'Recurso no encontrado',
   409: 'Conflicto con el estado actual del recurso',
-  429: 'Demasiadas solicitudes desde la misma conexión',
-  503: 'Servicio externo no disponible (SMTP)',
+  422: 'El modelo de IA declinó generar la respuesta',
+  429: 'Demasiadas solicitudes (o límite de uso del proveedor de IA)',
+  502: 'El proveedor de IA respondió con un error o un formato inesperado',
+  503: 'Servicio externo no disponible o no configurado (SMTP o IA)',
 }
 const e401 = err(401, 'Inicia sesión para continuar')
 const e403 = err(403, 'No tienes permiso para esta acción')
@@ -72,12 +76,27 @@ export const openapi = {
     { name: 'Notificaciones', description: 'Avisos del usuario conectado' },
     { name: 'Administración', description: 'Usuarios, auditoría y respaldo (solo Administrador)' },
     { name: 'Documentos', description: 'Descarga de documentos de solicitudes' },
+    { name: 'Asistente de IA', description: 'Análisis orientativo del CV (anonimizado) con revisión humana obligatoria. No decide contratar ni descartar.' },
   ],
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'JWT obtenido en POST /auth/login' },
     },
     schemas: {
+      // Mismo esquema que valida la respuesta del modelo (backend/src/ia.js), para que la documentación no se desfase.
+      ResultadoIA: esquemaParaGemini(),
+      AnalisisIA: {
+        type: 'object',
+        properties: {
+          id: { type: 'integer' }, solicitud_id: { type: 'integer' },
+          resultado: ref('ResultadoIA'),
+          modelo: { type: 'string', example: 'gemini-3.5-flash-lite' },
+          datos_enviados: { type: 'string', description: 'Resumen de qué se envió al proveedor (sin archivo ni datos de contacto)' },
+          creado_por_nombre: { type: 'string', nullable: true }, creado_en: { type: 'string', format: 'date-time' },
+          revisado_por_nombre: { type: 'string', nullable: true }, revisado_en: { type: 'string', format: 'date-time', nullable: true },
+          nota_revision: { type: 'string', nullable: true },
+        },
+      },
       Error: { type: 'object', required: ['error'], properties: { error: { type: 'string' } } },
       Mensaje: { type: 'object', properties: { mensaje: { type: 'string' } } },
       Rol: { type: 'string', enum: ROLES },
@@ -541,6 +560,54 @@ export const openapi = {
     // ─────────────────────────── Documentos ───────────────────────────
     '/documentos/{id}/descargar': {
       get: { tags: ['Documentos'], summary: 'Descargar un documento de una solicitud', parameters: [idParam('id', 'Id del documento')], responses: { 200: descarga('Archivo'), ...e401, ...err(404, 'Documento no encontrado') } },
+    },
+
+    // ─────────────────────────── Asistente de IA ───────────────────────────
+    '/ia/estado': {
+      get: {
+        tags: ['Asistente de IA'], summary: 'Proveedor y modelo configurados, y si hay clave',
+        responses: {
+          200: ok('Configuración', { type: 'object', properties: { proveedor: { type: 'string', enum: ['gemini', 'anthropic'] }, modelo: { type: 'string' }, configurado: { type: 'boolean' } } }, { proveedor: 'gemini', modelo: 'gemini-3.5-flash-lite', configurado: true }),
+          ...e401,
+        },
+      },
+    },
+    '/ia/solicitudes/{id}': {
+      get: {
+        tags: ['Asistente de IA'], summary: 'Último análisis de IA de una solicitud',
+        description: 'El Evaluador solo puede consultar las solicitudes que tiene asignadas.',
+        parameters: [idParam('id', 'Id de la solicitud')],
+        responses: {
+          200: ok('Último análisis (o null) y cuántos hay', { type: 'object', properties: { analisis: { ...ref('AnalisisIA'), nullable: true }, total: { type: 'integer' } } }),
+          ...e401, ...err(403, 'Solo el evaluador asignado puede usar el asistente en esta solicitud'), ...err(404, 'Solicitud no encontrada'),
+        },
+      },
+    },
+    '/ia/solicitudes/{id}/analizar': {
+      post: {
+        tags: ['Asistente de IA'], summary: 'Generar un análisis orientativo del CV y los antecedentes',
+        description: 'Lee el CV en el servidor, lo **anonimiza** (nombre, RUT, dirección, correo, teléfono, enlaces) y envía solo ese texto, el cargo y las competencias al proveedor configurado. El resultado queda **pendiente de revisión humana**.',
+        parameters: [idParam('id', 'Id de la solicitud')],
+        responses: {
+          201: ok('Análisis generado', ref('AnalisisIA')),
+          ...e401, ...err(403, 'Solo el evaluador asignado puede usar el asistente en esta solicitud'), ...err(404, 'Solicitud no encontrada'),
+          ...err(422, 'El modelo no pudo generar este análisis.'), ...err(429, 'Se alcanzó el límite de uso de Gemini (por minuto o por día). Intenta más tarde.'),
+          ...err(502, 'La IA devolvió una respuesta con formato inesperado. Inténtalo de nuevo.'),
+          ...err(503, 'La IA no está configurada: pega tu clave en GEMINI_API_KEY de backend/.env y reinicia el backend.'),
+        },
+      },
+    },
+    '/ia/analisis/{id}/revisar': {
+      post: {
+        tags: ['Asistente de IA'], summary: 'Registrar la revisión humana de un análisis',
+        description: 'Obligatoria antes de usar las sugerencias. Queda en el historial de la solicitud y en la auditoría.',
+        parameters: [idParam('id', 'Id del análisis')],
+        requestBody: { required: false, content: json({ type: 'object', properties: { nota: { type: 'string', maxLength: 1000 } } }, { nota: 'Coincide con el CV; descarto la pregunta 3' }) },
+        responses: {
+          200: ok('Análisis revisado', ref('AnalisisIA')),
+          ...e401, ...err(403, 'Solo el evaluador asignado puede usar el asistente en esta solicitud'), ...err(404, 'Análisis no encontrado'), ...err(409, 'Este análisis ya fue revisado'),
+        },
+      },
     },
   },
 }

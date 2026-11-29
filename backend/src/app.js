@@ -10,6 +10,7 @@ import extraRoutes from './routes/extra.js'
 import documentosRoutes from './routes/documentos.js'
 import ofertasRoutes, { publico as portalRoutes } from './routes/ofertas.js'
 import postulacionesRoutes from './routes/postulaciones.js'
+import iaRoutes from './routes/ia.js'
 import { requireAuth } from './security.js'
 import { openapi } from './docs/openapi.js'
 
@@ -40,6 +41,7 @@ export function createApp() {
   app.use('/api/solicitudes', solicitudesRoutes)
   app.use('/api/dashboard', dashboardRoutes)
   app.use('/api/documentos', documentosRoutes)
+  app.use('/api/ia', iaRoutes)
 
   app.use((req, res) => {
     res.status(404).json({ error: 'Ruta no encontrada' })
