@@ -13,6 +13,8 @@ export const db = new DatabaseSync(DB_PATH)
 
 export const ESTADOS = ['Pendiente', 'En proceso', 'Finalizada']
 export const ROLES = ['Administrador', 'Analista', 'Evaluador', 'Jefatura']
+export const MODALIDADES = ['Presencial', 'Híbrida', 'Remota']
+export const ESTADOS_POSTULACION = ['Recibida', 'En revisión', 'Derivada a evaluación', 'Descartada']
 
 export function initDb() {
   db.exec(`
@@ -95,7 +97,9 @@ export function initDb() {
     if (!columnasEvaluacion.has(col)) db.exec(`ALTER TABLE evaluaciones ADD COLUMN ${col} TEXT`)
   }
   migrarSolicitudes()
+  crearTablasOfertas()
   seed()
+  sembrarOfertas()
   asignarClavesIniciales()
 }
 
@@ -107,6 +111,88 @@ function migrarSolicitudes() {
   for (const col of COLUMNAS_SOLICITUD) {
     if (!existentes.has(col)) db.exec(`ALTER TABLE solicitudes ADD COLUMN ${col} TEXT`)
   }
+}
+
+// Ofertas laborales publicadas en el portal y postulaciones recibidas desde él.
+function crearTablasOfertas() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS ofertas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cargo TEXT NOT NULL,
+      familia_cargo TEXT NOT NULL,
+      ubicacion TEXT NOT NULL,
+      modalidad TEXT NOT NULL CHECK (modalidad IN ('Presencial','Híbrida','Remota')),
+      fecha_publicacion TEXT,
+      cupos INTEGER NOT NULL DEFAULT 1 CHECK (cupos >= 1),
+      descripcion TEXT NOT NULL,
+      funciones TEXT NOT NULL,
+      requisitos TEXT NOT NULL,
+      beneficios TEXT NOT NULL,
+      sueldo TEXT NOT NULL,
+      publicada INTEGER NOT NULL DEFAULT 0,
+      creado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      creado_en TEXT NOT NULL,
+      actualizado_en TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS postulaciones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      oferta_id INTEGER NOT NULL REFERENCES ofertas(id) ON DELETE RESTRICT,
+      candidato_id INTEGER REFERENCES candidatos(id) ON DELETE SET NULL,
+      nombre TEXT NOT NULL,
+      correo TEXT NOT NULL,
+      telefono TEXT NOT NULL DEFAULT '',
+      ciudad TEXT NOT NULL DEFAULT '',
+      mensaje TEXT NOT NULL DEFAULT '',
+      estado TEXT NOT NULL DEFAULT 'Recibida' CHECK (estado IN ('Recibida','En revisión','Derivada a evaluación','Descartada')),
+      solicitud_id INTEGER REFERENCES solicitudes(id) ON DELETE SET NULL,
+      carpeta TEXT,
+      creado_en TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS postulacion_unica ON postulaciones(oferta_id, correo);
+
+    CREATE TABLE IF NOT EXISTS documentos_postulacion (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      postulacion_id INTEGER NOT NULL REFERENCES postulaciones(id) ON DELETE CASCADE,
+      tipo TEXT NOT NULL CHECK (tipo IN ('cv')),
+      nombre TEXT NOT NULL,
+      ruta TEXT NOT NULL,
+      creado_en TEXT NOT NULL
+    );
+  `)
+}
+
+// Ofertas ficticias de ejemplo para una base nueva (datos de demostración, no reales).
+function sembrarOfertas() {
+  if (db.prepare('SELECT COUNT(*) AS n FROM ofertas').get().n > 0) return
+  const ahora = new Date().toISOString()
+  const hoy = ahora.slice(0, 10)
+  const insertar = db.prepare(`INSERT INTO ofertas (cargo, familia_cargo, ubicacion, modalidad, fecha_publicacion, cupos, descripcion, funciones, requisitos, beneficios, sueldo, publicada, creado_en, actualizado_en)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+  const ofertas = [
+    ['Operador/a de Planta de Proceso', 'Operario Calificado', 'Puerto Montt', 'Presencial', 2,
+      'Buscamos operadores para la línea de procesamiento de salmón, en turnos rotativos.',
+      'Operar equipos de la línea de proceso.\nControlar la calidad del producto en cada etapa.\nCumplir las normas de higiene y seguridad.',
+      'Enseñanza media completa.\nDeseable experiencia en plantas de alimentos.\nDisponibilidad para turnos.',
+      'Transporte de acercamiento.\nCasino.\nBono por turno de noche.', '$750.000 – $850.000 líquidos', 1],
+    ['Técnico/a en Acuicultura', 'Técnico A', 'Castro, Chiloé', 'Presencial', 1,
+      'Apoyo técnico en centros de cultivo: monitoreo ambiental y bienestar de los peces.',
+      'Registrar parámetros ambientales.\nApoyar la alimentación y el control sanitario.\nElaborar reportes diarios.',
+      'Título técnico en acuicultura o afín.\nLicencia de navegación deseable.',
+      'Seguro complementario de salud.\nAlojamiento en centro.', '$1.000.000 – $1.200.000 brutos', 1],
+    ['Analista de Datos de Producción', 'Profesional B C', 'Puerto Montt', 'Híbrida', 1,
+      'Analizar los indicadores de producción para apoyar la toma de decisiones del área.',
+      'Construir tableros de indicadores.\nAutomatizar reportes.\nApoyar proyectos de mejora continua.',
+      'Título en ingeniería o carrera afín.\nManejo de SQL y Excel avanzado.\nDeseable Power BI o Python.',
+      'Modalidad híbrida (3 días presencial).\nCapacitación continua.', '$1.600.000 – $1.900.000 brutos', 1],
+    ['Jefe/a de Turno de Planta', 'Jefatura', 'Calbuco', 'Presencial', 1,
+      'Liderar el turno de planta asegurando metas de producción, calidad y seguridad.',
+      'Coordinar al equipo de turno.\nControlar indicadores de producción.\nGestionar la seguridad del personal.',
+      'Título profesional afín.\n3 años liderando equipos en producción.',
+      'Bono por cumplimiento de metas.\nSeguro de vida.', '$2.200.000 – $2.600.000 brutos', 0],
+  ]
+  // [cargo, familia, ubicación, modalidad, cupos, descripción, funciones, requisitos, beneficios, sueldo, publicada]
+  for (const o of ofertas) insertar.run(o[0], o[1], o[2], o[3], o[10] ? hoy : null, o[4], o[5], o[6], o[7], o[8], o[9], o[10], ahora, ahora)
 }
 
 export const CREDENCIALES_PATH = join(dataDir, 'credenciales-iniciales.txt')

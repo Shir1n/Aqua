@@ -83,3 +83,54 @@ export interface Dashboard {
   enProceso: number
   finalizadas: number
 }
+
+export type Modalidad = 'Presencial' | 'Híbrida' | 'Remota'
+
+/** Oferta tal como la ve el portal público. */
+export interface OfertaPublica {
+  id: number
+  cargo: string
+  familia_cargo: string
+  ubicacion: string
+  modalidad: Modalidad
+  fecha_publicacion: string | null
+  cupos: number
+  descripcion: string
+  funciones: string
+  requisitos: string
+  beneficios: string
+  sueldo: string
+}
+
+/** Oferta en el panel de gestión. */
+export interface Oferta extends OfertaPublica {
+  publicada: number
+  creado_por: number | null
+  creado_por_nombre: string | null
+  creado_en: string
+  actualizado_en: string
+  total_postulaciones: number
+}
+
+export type EstadoPostulacion = 'Recibida' | 'En revisión' | 'Derivada a evaluación' | 'Descartada'
+
+export interface Postulacion {
+  id: number
+  oferta_id: number
+  candidato_id: number | null
+  nombre: string
+  correo: string
+  telefono: string
+  ciudad: string
+  mensaje: string
+  estado: EstadoPostulacion
+  solicitud_id: number | null
+  carpeta: string | null
+  creado_en: string
+  oferta_cargo: string
+  oferta_familia: string
+  oferta_ubicacion: string
+  oferta_modalidad: Modalidad
+  oferta_publicada: number
+  documentos?: { id: number; tipo: 'cv'; nombre: string; creado_en: string }[]
+}

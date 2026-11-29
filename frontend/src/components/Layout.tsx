@@ -13,9 +13,11 @@ import { getToken } from '../session'
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `side-nav-link${isActive ? ' active' : ''}`
 
-function Icon({ name }: { name: 'dashboard' | 'users' | 'requests' | 'statistics' | 'settings' | 'logout' | 'kanban' | 'tools' }) {
+function Icon({ name }: { name: 'dashboard' | 'users' | 'requests' | 'statistics' | 'settings' | 'logout' | 'kanban' | 'tools' | 'briefcase' | 'inbox' }) {
   const common = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
 
+  if (name === 'briefcase') return <svg {...common}><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M3 13h18" /></svg>
+  if (name === 'inbox') return <svg {...common}><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></svg>
   if (name === 'dashboard') return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
   if (name === 'users') return <svg {...common}><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" /><circle cx="9.5" cy="7" r="4" /><path d="M17 11a4 4 0 0 0 0-8" /><path d="M21 21v-2a4 4 0 0 0-3-3.87" /></svg>
   if (name === 'requests') return <svg {...common}><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></svg>
@@ -185,6 +187,10 @@ export default function Layout() {
             <Icon name="requests" />
             <span>Solicitudes</span>
           </NavLink>
+          {['Administrador', 'Analista', 'Jefatura'].includes(user?.rol ?? '') && <>
+            <NavLink className={navLinkClass} to="/ofertas" onClick={closeMenu}><Icon name="briefcase" /><span>Ofertas</span></NavLink>
+            <NavLink className={navLinkClass} to="/postulaciones" onClick={closeMenu}><Icon name="inbox" /><span>Postulaciones</span></NavLink>
+          </>}
           <NavLink className={navLinkClass} to="/kanban" onClick={closeMenu}><Icon name="kanban" /><span>Tablero Kanban</span></NavLink>
           <NavLink className={navLinkClass} to="/herramientas" onClick={closeMenu}><Icon name="tools" /><span>Herramientas</span></NavLink>
           <NavLink className={navLinkClass} to="/estadisticas" onClick={closeMenu}><Icon name="statistics" /><span>Estadísticas</span></NavLink>
