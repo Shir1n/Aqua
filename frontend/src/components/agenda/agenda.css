@@ -45,3 +45,8 @@ html[data-theme=dark] .ag-time strong{color:#7fd3ef}
 html[data-theme=dark] .ag-info small,html[data-theme=dark] .ag-info p{color:#9fb5c4}
 html[data-theme=dark] .ag-empty{border-color:#2f4555;color:#9fb5c4}
 @media(max-width:640px){.ag-item{grid-template-columns:60px minmax(0,1fr)}.ag-actions{grid-column:1/-1;justify-content:flex-end}.ag-time strong{font-size:16px}}
+/* Exportar a Google Calendar */
+.ag-gcal{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--bs-border-color,#d4e2eb);color:#0878b4;text-decoration:none;flex:none}
+.ag-gcal:hover{background:rgba(21,154,198,.1);border-color:#159ac6}
+.ag-gcal:focus-visible{outline:3px solid #2ba6d4;outline-offset:2px}
+html[data-theme=dark] .ag-gcal{border-color:#365567;color:#7fd3ef}

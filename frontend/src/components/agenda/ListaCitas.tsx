@@ -3,6 +3,14 @@ import { Link } from 'react-router-dom'
 import type { EventoAgenda } from '../../api'
 import type { Solicitud } from '../../types'
 import { minutosHasta, textoRelativo } from '../../utils/fechas'
+import { urlGoogleCalendar } from '../../utils/calendarioExterno'
+
+/** Ícono de calendario con "+" (agregar al calendario). */
+export function IconoAgregarCalendario() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.5 15.5h5" />
+  </svg>
+}
 
 interface Props {
   citas: EventoAgenda[]
@@ -45,6 +53,14 @@ export default function ListaCitas({ citas, solicitudes = [], destacada, mostrar
             </div>
             <div className="ag-actions">
               {sol && <span className={`v3-status ${tono(sol.estado)}`}>{sol.estado}</span>}
+              {!pasada && <a
+                className="ag-gcal"
+                href={urlGoogleCalendar(c)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Agregar a Google Calendar"
+                aria-label={`Agregar cita con ${c.candidato_nombre} a Google Calendar`}
+              ><IconoAgregarCalendario /></a>}
               <Link className="ag-open" to={`/solicitudes/${c.solicitud_id}`} state={{ returnTo }}>Abrir →</Link>
               {onEliminar && <button type="button" className="ag-delete" title="Eliminar cita" aria-label={`Eliminar cita con ${c.candidato_nombre}`} onClick={() => onEliminar(c.id)}>×</button>}
             </div>
