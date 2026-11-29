@@ -87,8 +87,8 @@ export default function SolicitudForm() {
           {error && <div className="alert alert-danger">{error}</div>}
 
           <div className="sigma-field sigma-field-full">
-            <label className="form-label">Candidato *</label>
-            <select
+            <label className="form-label" htmlFor="sol-candidato">Candidato *</label>
+            <select id="sol-candidato"
               className="form-select"
               required
               value={form.candidatoId}
@@ -106,8 +106,8 @@ export default function SolicitudForm() {
           </div>
           <div className="row sigma-form-row">
             <div className="col-md-6 mb-3">
-              <label className="form-label">Cargo *</label>
-              <input
+              <label className="form-label" htmlFor="sol-cargo">Cargo *</label>
+              <input id="sol-cargo"
                 className="form-control"
                 required
                 value={form.cargo}
@@ -115,8 +115,8 @@ export default function SolicitudForm() {
               />
             </div>
             <div className="col-md-6 mb-3">
-              <label className="form-label">Familia de cargo *</label>
-              <select
+              <label className="form-label" htmlFor="sol-familia">Familia de cargo *</label>
+              <select id="sol-familia"
                 className="form-select"
                 required
                 value={form.familiaCargo}
@@ -136,8 +136,8 @@ export default function SolicitudForm() {
           <div className="sigma-section-heading"><span className="sigma-section-number">02</span><div><h2>Planificación</h2><p>Define la fecha, el evaluador y el estado inicial.</p></div></div>
           <div className="row sigma-form-row">
             <div className="col-md-6 mb-3">
-              <label className="form-label">Fecha de solicitud</label>
-              <input
+              <label className="form-label" htmlFor="sol-fecha">Fecha de solicitud</label>
+              <input id="sol-fecha"
                 className="form-control"
                 type="date"
                 value={form.fechaSolicitud}
@@ -145,8 +145,8 @@ export default function SolicitudForm() {
               />
             </div>
             <div className="col-md-6 mb-3">
-              <label className="form-label">Responsable (evaluador)</label>
-              <select
+              <label className="form-label" htmlFor="sol-responsable">Responsable (evaluador)</label>
+              <select id="sol-responsable"
                 className="form-select"
                 value={form.responsableId}
                 onChange={(e) => update('responsableId', e.target.value)}
@@ -161,8 +161,8 @@ export default function SolicitudForm() {
             </div>
           </div>
           <div className="mb-3">
-            <label className="form-label">Estado</label>
-            <select className="form-select" value={form.estado} onChange={(e) => update('estado', e.target.value)}>
+            <label className="form-label" htmlFor="sol-estado">Estado</label>
+            <select id="sol-estado" className="form-select" value={form.estado} onChange={(e) => update('estado', e.target.value)}>
               {ESTADOS.filter((s) => s !== 'Finalizada').map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -172,8 +172,8 @@ export default function SolicitudForm() {
           </div>
           <div className="sigma-section-heading"><span className="sigma-section-number">03</span><div><h2>Notas adicionales</h2><p>Información relevante para quien gestione la evaluación.</p></div></div>
           <div className="mb-4">
-            <label className="form-label">Observaciones</label>
-            <textarea
+            <label className="form-label" htmlFor="sol-observaciones">Observaciones</label>
+            <textarea id="sol-observaciones"
               className="form-control"
               rows={3}
               value={form.observaciones}

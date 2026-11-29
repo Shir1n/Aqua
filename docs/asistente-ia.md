@@ -77,4 +77,6 @@ Todas exigen sesión. Administrador, Analista y Jefatura pueden usarlo en cualqu
 ## Pruebas
 
 - Backend (`npm test` en `backend/`, Vitest): `test/ia.test.js` — anonimización (incluye encabezado y dirección), prompt, parámetros enviados, acotado del puntaje, CV extensos, respuestas rechazadas o incompletas y falta de clave. Usa un **cliente falso**: no llama a la API ni consume créditos.
+- Backend, rutas HTTP (`test/ia-rutas.test.js`, supertest + JWT): estado, análisis guardado como pendiente, errores del proveedor, permisos del evaluador, 404 y revisión humana única con historial. Solo se simula la llamada al modelo.
+- Swagger: las 4 rutas están documentadas en la sección **Asistente de IA** de `/api/docs`; el esquema del resultado se genera desde el mismo esquema Zod que valida la respuesta.
 - Frontend (RTL + user-event): `AsistenteIA.test.jsx` — aviso de apoyo y privacidad, IA no configurada, análisis completo, **bloqueo de uso hasta la revisión humana** y error del servidor.

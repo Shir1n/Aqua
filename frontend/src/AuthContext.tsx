@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Usuario } from './types'
-import { clearSession, getStoredUser, getToken, saveSession, updateStoredUser } from './session'
+import { clearSession, getStoredUser, getToken, saveSession, tokenExpiraEn, updateStoredUser } from './session'
 
 interface AuthContextValue {
   user: Usuario | null
@@ -37,6 +37,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { const handler=()=>setUser(null); window.addEventListener('sigma-session-expired',handler); return ()=>window.removeEventListener('sigma-session-expired',handler) },[])
   useEffect(() => { if (!user) return; fetch('/api/auth/me',{headers:{Authorization:`Bearer ${getToken()}`}}).then(r=>{if(!r.ok){clearSession();setUser(null)}}).catch(()=>{}) },[])
+  // Cierra la sesión en la interfaz cuando vence el JWT (aunque la pestaña quede abierta).
+  useEffect(() => {
+    if (!user) return
+    const exp = tokenExpiraEn(getToken())
+    if (exp === null) return
+    const cerrar = () => { clearSession(); setUser(null) }
+    const espera = exp - Date.now()
+    if (espera <= 0) { cerrar(); return }
+    const t = setTimeout(cerrar, Math.min(espera, 2 ** 31 - 1))
+    return () => clearTimeout(t)
+  }, [user])
   return <AuthContext.Provider value={{ user, login, logout, updateProfile }}>{children}</AuthContext.Provider>
 }
 

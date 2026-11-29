@@ -1,11 +1,12 @@
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { mkdirSync, appendFileSync } from 'node:fs'
 import { randomBytes, scryptSync } from 'node:crypto'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const dataDir = join(__dirname, '..', 'data')
+// AQUA_DATA_DIR permite usar otra carpeta de datos (p. ej. una temporal en las pruebas).
+const dataDir = process.env.AQUA_DATA_DIR ? resolve(process.env.AQUA_DATA_DIR) : join(__dirname, '..', 'data')
 mkdirSync(dataDir, { recursive: true })
 
 export const DB_PATH = join(dataDir, 'aqua.db')
