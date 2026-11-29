@@ -6,6 +6,7 @@ import { borrarTemporales, recibirArchivos } from '../subidas.js'
 import { antecedentesSugeridos, prellenarInformeSeguro } from '../informe.js'
 import { asincrono } from '../asincrono.js'
 import { notify } from './extra.js'
+import { enviarAvisosNuevaSolicitud } from '../services/email.js'
 
 // Ruta pública (formulario sin sesión): se limita tipo/tamaño de archivo (subidas.js) y frecuencia de envío.
 const VENTANA_MS = 10 * 60 * 1000
@@ -29,6 +30,7 @@ router.post('/', limitarEnvios, recibirArchivos, asincrono(async (req, res, next
   const body = req.body || {}
   const campos = {
     reclutador: texto(body.reclutador),
+    correoSolicitante: texto(body.correoSolicitante).toLowerCase(),
     nombreCandidato: texto(body.nombreCandidato),
     origen: texto(body.origen),
     familiaCargo: texto(body.familiaCargo),
@@ -48,6 +50,9 @@ router.post('/', limitarEnvios, recibirArchivos, asincrono(async (req, res, next
     return res.status(400).json({ error })
   }
   if (!cv) return rechazar('Debes adjuntar el CV del candidato (PDF, DOC o DOCX)')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(campos.correoSolicitante) || campos.correoSolicitante.length > 254) {
+    return rechazar('Debes indicar un correo electrónico válido del solicitante')
+  }
   if (!campos.nombreCandidato || !campos.familiaCargo || !campos.nombreCargo) {
     return rechazar('Nombre del candidato, familia de cargo y nombre del cargo son obligatorios')
   }
@@ -127,7 +132,16 @@ router.post('/', limitarEnvios, recibirArchivos, asincrono(async (req, res, next
     db.prepare('INSERT INTO historial_solicitudes (solicitud_id, accion, detalle, usuario, creado_en) VALUES (?, ?, ?, ?, ?)')
       .run(solicitudId, 'Advertencia', aviso, 'Sistema', new Date().toISOString())
   }
+  // La solicitud ya está confirmada en BD. Un fallo de SMTP no revierte ni duplica el registro.
+  // Se responde antes del envío para evitar que el formulario espere por Gmail.
   res.status(201).json({ id: solicitudId, mensaje: 'Solicitud registrada' })
+  void enviarAvisosNuevaSolicitud({
+    id: solicitudId,
+    correoSolicitante: campos.correoSolicitante,
+    reclutador: campos.reclutador,
+    nombreCandidato: campos.nombreCandidato,
+    nombreCargo: campos.nombreCargo,
+  }).catch(error => console.error('Error de avisos por correo:', error))
 }))
 
 export default router
