@@ -65,3 +65,7 @@ html[data-theme=dark] .ag-saved-text span{color:#9fd8bb}
 .ag-saved-ics{border:1px solid #7cc3a0;background:transparent;color:inherit;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;white-space:nowrap}
 .ag-saved-ics:hover{background:rgba(20,92,61,.08)}
 html[data-theme=dark] .ag-saved-ics{border-color:#2c6a50}
+/* El aviso se adapta a columnas angostas: los botones bajan de línea y la × queda arriba a la derecha */
+.ag-saved{position:relative;padding-right:40px}
+.ag-saved-actions{flex-wrap:wrap;min-width:0}
+.ag-saved-close{position:absolute;top:6px;right:6px}

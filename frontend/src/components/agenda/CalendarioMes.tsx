@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { EventoAgenda } from '../../api'
-import { celdasMes, isoLocal } from '../../utils/fechas'
+import { celdasMes, fechaLarga, isoLocal } from '../../utils/fechas'
 
 interface Props {
   mes: string
@@ -35,7 +35,7 @@ export default function CalendarioMes({ mes, citas, seleccionada, onSeleccionar,
             <button
               type="button"
               className="x-day-number"
-              aria-label={`${dia} de ${mes}${delDia.length ? `, ${delDia.length} cita(s)` : ''}`}
+              aria-label={`${fechaLarga(fecha)}${delDia.length ? `, ${delDia.length} ${delDia.length === 1 ? 'cita' : 'citas'}` : ''}`}
               aria-pressed={fecha === seleccionada}
               onClick={e => { e.stopPropagation(); onSeleccionar(fecha) }}
             >{dia}</button>

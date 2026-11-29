@@ -26,7 +26,6 @@ export default function AgendaPage() {
       <input type="month" aria-label="Mes" value={mes} onChange={e => e.target.value && setMes(e.target.value)} />
     </header>
     {error && <div className="alert alert-danger">{error}</div>}
-    {ultimaCreada && <AvisoCitaGuardada cita={ultimaCreada} onCerrar={cerrarAviso} />}
     <div className="x-columns">
       <div className="x-card">
         <h2>{nombreMes(mes)}</h2>
@@ -34,6 +33,7 @@ export default function AgendaPage() {
       </div>
       <aside className="x-card" id="sigma-agenda-form">
         <h2>Agendar evaluación</h2>
+        {ultimaCreada && <AvisoCitaGuardada cita={ultimaCreada} onCerrar={cerrarAviso} />}
         <FormAgendarCita solicitudes={solicitudes} fecha={fecha} onFechaChange={setFecha} onGuardar={async body => { await crear(body); setFecha('') }} />
         <h2 className="x-subhead">Próximas citas</h2>
         <ListaCitas citas={proximas} solicitudes={solicitudes} mostrarFecha compacta onEliminar={id => void eliminar(id)} returnTo="/agenda" vacio="No hay citas próximas." />
