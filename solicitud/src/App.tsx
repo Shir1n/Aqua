@@ -8,6 +8,7 @@ const FLOW_URL =
 
 type FormState = {
   reclutador: string
+  correoSolicitante: string
   nombreCandidato: string
   origen: string
   familiaCargo: string
@@ -22,6 +23,7 @@ type FormState = {
 
 const initialForm: FormState = {
   reclutador: '',
+  correoSolicitante: '',
   nombreCandidato: '',
   origen: '',
   familiaCargo: '',
@@ -148,6 +150,7 @@ export default function App() {
       if (FLOW_URL) {
         const data = new FormData()
         data.append('reclutador', form.reclutador.trim())
+        data.append('correoSolicitante', form.correoSolicitante.trim().toLowerCase())
         data.append('nombreCandidato', form.nombreCandidato.trim())
         data.append('origen', form.origen)
         data.append('familiaCargo', form.familiaCargo)
@@ -197,7 +200,7 @@ export default function App() {
           <span className="eyebrow">RECLUTAMIENTO Y SELECCIÓN</span>
           <h1>Solicitud enviada</h1>
           <p className="success-intro">
-            La solicitud de evaluación psicolaboral fue registrada correctamente.
+            La solicitud de evaluación psicolaboral fue registrada correctamente. Recibirás una confirmación por correo si el servicio de correo está disponible.
           </p>
 
           <div className="success-summary">
@@ -263,6 +266,18 @@ export default function App() {
                   value={form.reclutador}
                   onChange={(e) => update('reclutador', e.target.value)}
                   placeholder="Nombre del analista que solicita"
+                />
+              </label>
+              <label className="field">
+                <span>Correo electrónico del solicitante <span className="req">*</span></span>
+                <input
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  value={form.correoSolicitante}
+                  onChange={(e) => update('correoSolicitante', e.target.value)}
+                  placeholder="nombre@empresa.cl"
                 />
               </label>
             </div>
