@@ -38,6 +38,11 @@ describe('Inicio (DashboardPage)', () => {
     // Hoy (09:00, 10:30) y, debajo, la próxima cita de mañana (11:00)
     expect(horas).toEqual(['09:00', '10:30', '11:00'])
     expect(screen.getByText('Próximas citas')).toBeInTheDocument()
+    // Cada cita se puede agregar a Google Calendar
+    const gcal = screen.getAllByLabelText(/a Google Calendar$/)
+    expect(gcal).toHaveLength(3)
+    expect(gcal[0].getAttribute('href')).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/)
+    expect(gcal[0].getAttribute('target')).toBe('_blank')
     expect(screen.getByText('En 1 h')).toBeInTheDocument()
   })
 

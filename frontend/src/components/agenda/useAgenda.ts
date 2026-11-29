@@ -9,6 +9,7 @@ export function useAgenda() {
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [ultimaCreadaId, setUltimaCreadaId] = useState<number | null>(null)
 
   const recargar = useCallback(async () => {
     try {
@@ -26,19 +27,25 @@ export function useAgenda() {
   useEffect(() => { void recargar() }, [recargar])
 
   async function crear(body: { solicitudId: number; fecha: string; hora: string; notas: string }) {
-    await api.crearEvento(body)
+    const { id } = await api.crearEvento(body)
     await recargar()
+    setUltimaCreadaId(id)
   }
 
   async function eliminar(id: number) {
     if (!confirm('¿Eliminar esta cita?')) return
     try {
       await api.eliminarEvento(id)
+      if (id === ultimaCreadaId) setUltimaCreadaId(null)
       await recargar()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo eliminar la cita')
     }
   }
 
-  return { citas, solicitudes, cargando, error, setError, recargar, crear, eliminar }
+  /** Cita recién creada (para ofrecer agregarla al calendario); null si no hay o se cerró el aviso. */
+  const ultimaCreada = citas.find(c => c.id === ultimaCreadaId) ?? null
+  const cerrarAviso = () => setUltimaCreadaId(null)
+
+  return { citas, solicitudes, cargando, error, setError, recargar, crear, eliminar, ultimaCreada, cerrarAviso }
 }

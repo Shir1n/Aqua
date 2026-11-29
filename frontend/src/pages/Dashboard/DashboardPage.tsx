@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useAuth } from '../../AuthContext'
@@ -7,7 +7,8 @@ import { useAgenda } from '../../components/agenda/useAgenda'
 import CalendarioMes from '../../components/agenda/CalendarioMes'
 import ListaCitas from '../../components/agenda/ListaCitas'
 import FormAgendarCita from '../../components/agenda/FormAgendarCita'
-import { desdeIso, diasSemana, fechaLarga, isoLocal, mesLocal, minutosHasta, nombreMes, sumarDias, sumarMeses } from '../../utils/fechas'
+import AvisoCitaGuardada from '../../components/agenda/AvisoCitaGuardada'
+import { desdeIso, diasSemana, fechaLarga, isoLocal, minutosHasta, nombreMes, sumarDias, sumarMeses } from '../../utils/fechas'
 import './dashboard.css'
 import './dashboard-atmosphere.css'
 import './dashboard-reference.css'
@@ -25,17 +26,26 @@ const capitalizar = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { citas, solicitudes, cargando, error, crear } = useAgenda()
+  const { citas, solicitudes, cargando, error, crear, eliminar, ultimaCreada, cerrarAviso } = useAgenda()
+  const quitarCita = (id: number) => void eliminar(id)
   const [resumen, setResumen] = useState<DashboardData | null>(null)
   const [vista, setVista] = useState<Vista>('dia')
   const hoy = isoLocal()
   const [fecha, setFecha] = useState(hoy)
-  const [mesMini, setMesMini] = useState(mesLocal())
   const [soloMias, setSoloMias] = useState(false)
   const [mostrarForm, setMostrarForm] = useState(false)
   const [fechaForm, setFechaForm] = useState(hoy)
 
   useEffect(() => { api.getDashboard().then(setResumen).catch(() => setResumen(null)) }, [])
+
+  // Al abrir el formulario, llevarlo a la vista (por si la página está desplazada).
+  const formRef = useRef<HTMLElement>(null)
+  const [aperturasForm, setAperturasForm] = useState(0)
+  useEffect(() => {
+    if (!aperturasForm || !formRef.current) return
+    formRef.current.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    formRef.current.querySelector('select')?.focus({ preventScroll: true })
+  }, [aperturasForm])
 
   // Administración y jefatura ven todas las citas; pueden filtrar las propias.
   const veTodo = user?.rol === 'Administrador' || user?.rol === 'Jefatura'
@@ -55,19 +65,18 @@ export default function Dashboard() {
 
   function irADia(f: string) {
     setFecha(f)
-    setMesMini(f.slice(0, 7))
     setVista('dia')
   }
   function abrirFormulario(f = fecha) {
     setFechaForm(f < hoy ? hoy : f)
     setMostrarForm(true)
+    setAperturasForm(n => n + 1)
   }
   function moverFecha(paso: number) {
     const nueva = vista === 'mes'
       ? `${sumarMeses(fecha.slice(0, 7), paso)}-01`
       : sumarDias(fecha, vista === 'semana' ? paso * 7 : paso)
     setFecha(nueva)
-    setMesMini(nueva.slice(0, 7))
   }
 
   if (cargando) return <div className="v3-loading">Cargando tu agenda…</div>
@@ -94,9 +103,20 @@ export default function Dashboard() {
     </div>
 
     {error && <div className="alert alert-danger">{error}</div>}
+    {ultimaCreada && <AvisoCitaGuardada cita={ultimaCreada} onCerrar={cerrarAviso} />}
 
-    <div className="in-layout">
-      <div className="in-col">
+    {mostrarForm && <article className="v44-card in-form-card" ref={formRef}>
+      <h2 className="in-card-title">Agendar cita</h2>
+      <FormAgendarCita
+        solicitudes={solicitudes}
+        fecha={fechaForm}
+        onFechaChange={setFechaForm}
+        onGuardar={async body => { await crear(body); setMostrarForm(false); irADia(body.fecha) }}
+        onCancelar={() => setMostrarForm(false)}
+      />
+    </article>}
+
+    <div className="in-stack">
       <article className="v44-card in-main">
         <header className="in-main-head">
           <div className="in-period">
@@ -113,6 +133,7 @@ export default function Dashboard() {
         {veTodo && <label className="in-filter"><input type="checkbox" checked={soloMias} onChange={e => setSoloMias(e.target.checked)} /> Solo mis citas</label>}
 
         {vista === 'dia' && <ListaCitas
+          onEliminar={quitarCita}
           citas={citasDia}
           solicitudes={solicitudes}
           destacada={proxima?.id}
@@ -120,7 +141,7 @@ export default function Dashboard() {
         />}
         {vista === 'dia' && siguientes.length > 0 && <section className="in-upcoming">
           <h3>Próximas citas</h3>
-          <ListaCitas citas={siguientes} solicitudes={solicitudes} mostrarFecha />
+          <ListaCitas citas={siguientes} solicitudes={solicitudes} mostrarFecha onEliminar={quitarCita} />
           <button type="button" className="in-link" onClick={() => setVista('semana')}>Ver la semana →</button>
         </section>}
 
@@ -129,7 +150,7 @@ export default function Dashboard() {
             const delDia = visibles.filter(c => c.fecha === d)
             return <section key={d} className={d === hoy ? 'in-week-today' : ''}>
               <h3><button type="button" className="in-link" onClick={() => irADia(d)}>{capitalizar(fechaLarga(d))}</button>{d === hoy && <span>Hoy</span>}</h3>
-              {delDia.length ? <ListaCitas citas={delDia} solicitudes={solicitudes} /> : <p className="in-week-empty">Sin citas</p>}
+              {delDia.length ? <ListaCitas citas={delDia} solicitudes={solicitudes} onEliminar={quitarCita} /> : <p className="in-week-empty">Sin citas</p>}
             </section>
           })}
         </div>}
@@ -161,31 +182,6 @@ export default function Dashboard() {
           <Link to="/estadisticas" className="in-more">Ver estadísticas →</Link>
         </article>}
       </div>
-      </div>
-
-      <aside className={`in-aside${mostrarForm ? "" : " in-aside-sticky"}`}>
-        {mostrarForm && <article className="v44-card">
-          <h2 className="in-card-title">Agendar cita</h2>
-          <FormAgendarCita
-            solicitudes={solicitudes}
-            fecha={fechaForm}
-            onFechaChange={setFechaForm}
-            onGuardar={async body => { await crear(body); setMostrarForm(false); irADia(body.fecha) }}
-            onCancelar={() => setMostrarForm(false)}
-          />
-        </article>}
-
-        <article className="v44-card">
-          <div className="ag-month-nav">
-            <button type="button" aria-label="Mes anterior" onClick={() => setMesMini(sumarMeses(mesMini, -1))}>‹</button>
-            <strong>{nombreMes(mesMini)}</strong>
-            <button type="button" aria-label="Mes siguiente" onClick={() => setMesMini(sumarMeses(mesMini, 1))}>›</button>
-          </div>
-          <CalendarioMes compacto mes={mesMini} citas={visibles} seleccionada={fecha} onSeleccionar={irADia} />
-          <Link to="/agenda" className="in-more">Abrir calendario completo →</Link>
-        </article>
-
-      </aside>
     </div>
   </section>
 }
