@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { createHash, randomInt } from 'node:crypto'
 import { db } from '../db.js'
-import { createSession, requireAuth, passwordHash, verifyPassword, audit } from '../security.js'
+import { createSession, closeSession, closeOtherSessions, requireAuth, passwordHash, verifyPassword, audit, JWT_DURACION_SEG } from '../security.js'
 import { enviarCodigoVerificacion } from '../services/email.js'
 
 const router = Router()
@@ -26,10 +26,10 @@ router.post('/login', (req, res) => {
   const { correo, contrasena } = req.body || {}
   const u = db.prepare('SELECT id,nombre,correo,rol,password_hash,verificado,activo FROM usuarios WHERE lower(correo)=lower(?)').get(normalize(correo))
   if (!u || !u.activo || !u.password_hash || !verifyPassword(contrasena || '',u.password_hash) || !u.verificado) return res.status(401).json({error:'Credenciales incorrectas o cuenta no verificada'})
-  res.json({id:u.id,nombre:u.nombre,correo:u.correo,rol:u.rol,token:createSession(u.id)})
+  res.json({id:u.id,nombre:u.nombre,correo:u.correo,rol:u.rol,token:createSession(u),tipo:'Bearer',expiraEn:JWT_DURACION_SEG})
 })
 router.get('/me', requireAuth, (req,res)=>res.json(req.user))
-router.post('/logout', requireAuth, (req,res)=>{ db.prepare('DELETE FROM sesiones WHERE token_hash=?').run(hash((req.headers.authorization||'').slice(7))); res.status(204).end() })
+router.post('/logout', requireAuth, (req,res)=>{ closeSession(req.sessionId); audit(req,'sesion_cerrada','Cierre de sesión'); res.status(204).end() })
 router.patch('/perfil', requireAuth, (req,res)=>{
   const nombre = req.body?.nombre
   if (typeof nombre !== 'string' || nombre.trim().length < 2 || nombre.trim().length > 100)
@@ -46,7 +46,7 @@ router.post('/cambiar-clave', requireAuth, (req,res)=>{
   if (!stored || !verifyPassword(actual,stored.password_hash))
     return res.status(403).json({error:'La contraseña actual es incorrecta'})
   db.prepare('UPDATE usuarios SET password_hash=? WHERE id=?').run(passwordHash(nueva),req.user.id)
-  db.prepare('DELETE FROM sesiones WHERE usuario_id=? AND token_hash<>?').run(req.user.id,hash((req.headers.authorization||'').slice(7)))
+  closeOtherSessions(req.user.id,req.sessionId)
   audit(req,'clave_actualizada','Contraseña cambiada por el usuario')
   res.json({mensaje:'Contraseña actualizada correctamente'})
 })
