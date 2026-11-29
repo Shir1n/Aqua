@@ -45,9 +45,12 @@ export function createApp() {
     res.status(404).json({ error: 'Ruta no encontrada' })
   })
 
+  // Errores 4xx: mensaje pensado para el usuario. Errores 500: el detalle (rutas, SQL, etc.)
+  // queda solo en el log del servidor y al cliente se le responde un mensaje genérico.
   app.use((err, req, res, next) => {
-    console.error(err)
-    res.status(err.status || 500).json({ error: err.message || 'Error interno' })
+    const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500
+    if (status >= 500) console.error(err)
+    res.status(status).json({ error: status >= 500 ? 'Error interno del servidor' : (err.message || 'Solicitud inválida') })
   })
 
   return app

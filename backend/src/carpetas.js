@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-export const DATA_DIR = resolve(__dirname, '..', 'data')
+// Misma carpeta de datos que db.js (AQUA_DATA_DIR la reemplaza, p. ej. en las pruebas).
+export const DATA_DIR = process.env.AQUA_DATA_DIR ? resolve(process.env.AQUA_DATA_DIR) : resolve(__dirname, '..', 'data')
 export const SOLICITUDES_DIR = join(DATA_DIR, 'solicitudes')
 export const UPLOADS_TMP_DIR = join(DATA_DIR, 'uploads', 'tmp')
 export const PLANTILLAS_DIR = resolve(__dirname, '..', '..', 'plantillas')
