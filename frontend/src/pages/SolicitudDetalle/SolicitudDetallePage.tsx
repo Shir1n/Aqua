@@ -5,6 +5,7 @@ import { ESTADOS, RESULTADOS } from '../../catalogs'
 import type { Candidato, Documento, Solicitud, Usuario } from '../../types'
 import { useAuth } from '../../AuthContext'
 import { abrirInformeSolicitud } from '../../utils/informeSolicitud'
+import AsistenteIA from './AsistenteIA'
 
 function estadoBadge(estado: string) {
   const map: Record<string, string> = {
@@ -406,6 +407,14 @@ export default function SolicitudDetalle() {
           </div>
         </div>
       </div>
+
+      <AsistenteIA
+        solicitudId={solicitud.id}
+        onUsar={(campo, texto) => {
+          setEvalForm((f) => ({ ...f, [campo]: texto }))
+          document.getElementById(campo === 'antecedentes' ? 'eval-antecedentes' : 'eval-observaciones')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }}
+      />
     </>
   )
 }

@@ -98,9 +98,28 @@ export function initDb() {
   }
   migrarSolicitudes()
   crearTablasOfertas()
+  crearTablaIA()
   seed()
   sembrarOfertas()
   asignarClavesIniciales()
+}
+
+// Análisis del asistente de IA por solicitud: resultado, qué se envió al modelo y la revisión humana.
+function crearTablaIA() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS ia_analisis (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      solicitud_id INTEGER NOT NULL REFERENCES solicitudes(id) ON DELETE CASCADE,
+      resultado TEXT NOT NULL,
+      modelo TEXT NOT NULL,
+      datos_enviados TEXT NOT NULL,
+      creado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      creado_en TEXT NOT NULL,
+      revisado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      revisado_en TEXT,
+      nota_revision TEXT
+    );
+  `)
 }
 
 // Datos del formulario de solicitud guardados en columnas propias (antes iban como texto en observaciones).
