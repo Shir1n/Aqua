@@ -114,6 +114,29 @@ describe('derivar a evaluación psicolaboral', () => {
     expect(db.prepare('SELECT COUNT(*) AS n FROM candidatos WHERE correo = ?').get('tomas@ejemplo.cl').n).toBe(1)
   })
 
+  test('si el archivo del CV se perdió, deriva igual y deja una advertencia (antes: error 500)', async () => {
+    const id = await postular('Sofía Ficticia', 'sofia@ejemplo.cl')
+    const doc = db.prepare("SELECT ruta FROM documentos_postulacion WHERE postulacion_id = ? AND tipo = 'cv'").get(id)
+    unlinkSync(rutaAbsoluta(doc.ruta))
+    const r = await s.Analista.post(`/api/postulaciones/${id}/derivar`).send({ responsableId: ID.Evaluador })
+    expect(r.status).toBe(201)
+    expect(r.body.advertencia).toMatch(/no se encontró/)
+    const docs = db.prepare('SELECT tipo FROM documentos WHERE solicitud_id = ?').all(r.body.solicitudId).map((d) => d.tipo)
+    expect(docs).not.toContain('cv')
+    expect(docs).toContain('informe')
+    expect(db.prepare("SELECT detalle FROM historial_solicitudes WHERE solicitud_id = ? AND accion = 'Advertencia'").get(r.body.solicitudId).detalle).toMatch(/adjúntalo/)
+    // El CV se puede adjuntar después en la solicitud.
+    const adj = await s.Analista.post(`/api/solicitudes/${r.body.solicitudId}/documentos`).attach('cv', CV_PDF, 'cv.pdf')
+    expect(adj.body.map((d) => d.tipo)).toContain('cv')
+  })
+
+  test('una derivación normal no trae advertencia', async () => {
+    const id = await postular('Matías Ficticio', 'matias@ejemplo.cl')
+    const r = await s.Analista.post(`/api/postulaciones/${id}/derivar`).send({})
+    expect(r.status).toBe(201)
+    expect(r.body.advertencia).toBeNull()
+  })
+
   test('deriva sin CV y sin responsable (crea el candidato si falta)', async () => {
     db.prepare('UPDATE postulaciones SET candidato_id = NULL WHERE id = ?').run(ids.c)
     db.prepare('DELETE FROM documentos_postulacion WHERE postulacion_id = ?').run(ids.c)

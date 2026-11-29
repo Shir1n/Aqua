@@ -164,15 +164,25 @@ describe('rutas generales y documentación', () => {
     expect(documentadas.sort()).toEqual(rutas.filter((r) => r.includes(' /')).sort())
   })
 
-  test('errores inesperados responden 500 en JSON sin detener la API', async () => {
+  test('errores inesperados responden 500 genérico, sin exponer detalles internos', async () => {
     const original = db.prepare
-    db.prepare = () => { throw new Error('Fallo simulado de la base') }
+    db.prepare = () => { throw new Error('SQLITE_ERROR en C:\\ruta\\interna\\aqua.db') }
     try {
       const r = await s.Analista.get('/api/candidatos')
       expect(r.status).toBe(500)
-      expect(r.body.error).toBe('Fallo simulado de la base')
+      expect(r.body).toEqual({ error: 'Error interno del servidor' })
+      expect(JSON.stringify(r.body)).not.toMatch(/SQLITE|ruta/)
+      expect(console.error).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/SQLITE_ERROR/) }))
     } finally {
       db.prepare = original
     }
+    // La API sigue respondiendo después del error.
+    expect((await s.Analista.get('/api/candidatos')).status).toBe(200)
+  })
+
+  test('los errores 4xx conservan su mensaje (JSON mal formado → 400)', async () => {
+    const r = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"correo": ')
+    expect(r.status).toBe(400)
+    expect(r.body.error).not.toBe('Error interno del servidor')
   })
 })

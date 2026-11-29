@@ -53,7 +53,8 @@ export const openapi = {
       '',
       'Las rutas marcadas con 🔓 (`/publico/*`, `/solicitud`, login y registro) no requieren sesión.',
       '',
-      'Todos los errores responden con el formato `{ "error": "mensaje" }`.',
+      'Todos los errores responden con el formato `{ "error": "mensaje" }`. Los errores 500 responden',
+      '`"Error interno del servidor"` sin detalles internos (el detalle queda solo en el log del servidor).',
     ].join('\n'),
   },
   servers: [{ url: '/api', description: 'Servidor actual' }],
@@ -370,7 +371,7 @@ export const openapi = {
       post: {
         tags: ['Postulaciones'], summary: 'Derivar a evaluación (crea la solicitud psicolaboral)', description: `${roles('Administrador', 'Analista', 'Jefatura')} Copia el CV a la carpeta de la nueva solicitud.`, parameters: [idParam('id', 'Id de la postulación')],
         requestBody: { required: false, content: json({ type: 'object', properties: { responsableId: { type: 'integer', nullable: true, description: 'Evaluador asignado' } } }) },
-        responses: { 201: ok('Solicitud creada', { type: 'object', properties: { solicitudId: { type: 'integer' }, mensaje: { type: 'string' } } }), ...err(400, 'El responsable no existe o está desactivado'), ...e401, ...e403, ...err(404, 'Postulación no encontrada'), ...err(409, 'La postulación está descartada') },
+        responses: { 201: ok('Solicitud creada', { type: 'object', properties: { solicitudId: { type: 'integer' }, mensaje: { type: 'string' }, advertencia: { type: 'string', nullable: true, description: 'Presente si el archivo del CV ya no estaba en la carpeta: la solicitud se crea igual y el CV se adjunta después' } } }), ...err(400, 'El responsable no existe o está desactivado'), ...e401, ...e403, ...err(404, 'Postulación no encontrada'), ...err(409, 'La postulación está descartada') },
       },
     },
 

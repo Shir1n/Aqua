@@ -71,6 +71,12 @@ router.post('/:id/derivar', asincrono(async (req, res, next) => {
     return res.status(400).json({ error: 'El responsable no existe o está desactivado' })
   }
   const cvDoc = db.prepare("SELECT nombre, ruta FROM documentos_postulacion WHERE postulacion_id = ? AND tipo = 'cv' ORDER BY id DESC").get(p.id)
+  // Si el archivo del CV ya no está en la carpeta, la solicitud se crea igual y se deja una advertencia
+  // para adjuntarlo después (en vez de fallar con un error 500).
+  const cvDisponible = Boolean(cvDoc && existsSync(rutaAbsoluta(cvDoc.ruta)))
+  const advertencia = cvDoc && !cvDisponible
+    ? 'El CV de la postulación no se encontró en su carpeta: adjúntalo en la solicitud.'
+    : null
 
   const t = new Date().toISOString()
   const fecha = t.slice(0, 10)
@@ -92,7 +98,7 @@ router.post('/:id/derivar', asincrono(async (req, res, next) => {
       .run(candidatoId, p.oferta_cargo, p.oferta_familia, fecha, responsableId, observaciones, t, req.user.nombre, p.oferta_ubicacion)
     solicitudId = Number(info.lastInsertRowid)
 
-    cvTemporal = cvDoc ? copiarATemporal(cvDoc.ruta, cvDoc.nombre) : null
+    cvTemporal = cvDisponible ? copiarATemporal(cvDoc.ruta, cvDoc.nombre) : null
     const r = crearCarpetaSolicitud({
       solicitudId,
       nombreCandidato: p.nombre,
@@ -107,6 +113,10 @@ router.post('/:id/derivar', asincrono(async (req, res, next) => {
     for (const d of r.documentos) insertDoc.run(solicitudId, d.tipo, d.nombre, d.ruta, t)
     db.prepare('INSERT INTO historial_solicitudes (solicitud_id, accion, detalle, usuario, creado_en) VALUES (?, ?, ?, ?, ?)')
       .run(solicitudId, 'Solicitud creada desde postulación', `Postulación #${p.id} · oferta "${p.oferta_cargo}"`, req.user.nombre, t)
+    if (advertencia) {
+      db.prepare('INSERT INTO historial_solicitudes (solicitud_id, accion, detalle, usuario, creado_en) VALUES (?, ?, ?, ?, ?)')
+        .run(solicitudId, 'Advertencia', advertencia, 'Sistema', t)
+    }
     db.prepare("UPDATE postulaciones SET estado = 'Derivada a evaluación', solicitud_id = ? WHERE id = ?").run(solicitudId, p.id)
     db.exec('COMMIT')
   } catch (err) {
@@ -120,7 +130,7 @@ router.post('/:id/derivar', asincrono(async (req, res, next) => {
   await prellenarInformeSeguro(documentosCreados, { candidato: p.nombre, cargo: p.oferta_cargo, familiaCargo: p.oferta_familia, antecedentes: antecedentesSugeridos(solicitud) })
   if (responsableId) notify(responsableId, 'Nueva evaluación asignada', `Solicitud #${solicitudId}: ${p.oferta_cargo}`, `/solicitudes/${solicitudId}`)
   audit(req, 'Postulación derivada a evaluación', `Postulación #${p.id} → solicitud #${solicitudId}`)
-  res.status(201).json({ solicitudId, mensaje: `Se creó la solicitud de evaluación #${solicitudId}` })
+  res.status(201).json({ solicitudId, mensaje: `Se creó la solicitud de evaluación #${solicitudId}`, advertencia })
 }))
 
 export default router
