@@ -52,3 +52,4 @@ html[data-theme=dark] .in-page .v3-page-head p strong{color:#9fe2f7}
 html[data-theme=dark] .in-upcoming h3{color:#9fb5c4}
 html[data-theme=dark] .in-upcoming{border-color:#2b4050}
 @media(max-width:700px){.in-bottom{grid-template-columns:1fr}}
+.in-form-card{scroll-margin-top:80px}

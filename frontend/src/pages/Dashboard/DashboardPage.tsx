@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useAuth } from '../../AuthContext'
@@ -38,6 +38,15 @@ export default function Dashboard() {
 
   useEffect(() => { api.getDashboard().then(setResumen).catch(() => setResumen(null)) }, [])
 
+  // Al abrir el formulario, llevarlo a la vista (en pantallas angostas queda al final de la página).
+  const formRef = useRef<HTMLElement>(null)
+  const [aperturasForm, setAperturasForm] = useState(0)
+  useEffect(() => {
+    if (!aperturasForm || !formRef.current) return
+    formRef.current.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    formRef.current.querySelector('select')?.focus({ preventScroll: true })
+  }, [aperturasForm])
+
   // Administración y jefatura ven todas las citas; pueden filtrar las propias.
   const veTodo = user?.rol === 'Administrador' || user?.rol === 'Jefatura'
   const visibles = useMemo(
@@ -62,6 +71,7 @@ export default function Dashboard() {
   function abrirFormulario(f = fecha) {
     setFechaForm(f < hoy ? hoy : f)
     setMostrarForm(true)
+    setAperturasForm(n => n + 1)
   }
   function moverFecha(paso: number) {
     const nueva = vista === 'mes'
@@ -166,7 +176,7 @@ export default function Dashboard() {
       </div>
 
       <aside className={`in-aside${mostrarForm ? "" : " in-aside-sticky"}`}>
-        {mostrarForm && <article className="v44-card">
+        {mostrarForm && <article className="v44-card in-form-card" ref={formRef}>
           <h2 className="in-card-title">Agendar cita</h2>
           <FormAgendarCita
             solicitudes={solicitudes}
