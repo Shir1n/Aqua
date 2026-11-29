@@ -50,3 +50,15 @@ html[data-theme=dark] .ag-empty{border-color:#2f4555;color:#9fb5c4}
 .ag-gcal:hover{background:rgba(21,154,198,.1);border-color:#159ac6}
 .ag-gcal:focus-visible{outline:3px solid #2ba6d4;outline-offset:2px}
 html[data-theme=dark] .ag-gcal{border-color:#365567;color:#7fd3ef}
+/* Aviso tras guardar una cita */
+.ag-saved{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:16px;border-radius:12px;background:#e6f6ee;border:1px solid #9fd8bb;color:#145c3d}
+.ag-saved-text{display:grid;gap:2px;min-width:0}
+.ag-saved-text strong{font-size:14px}
+.ag-saved-text span{font-size:12px;color:#2c6e51}
+.ag-saved-actions{display:flex;align-items:center;gap:8px}
+.ag-saved-gcal{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:9px;background:#087eaa;color:#fff!important;font-size:13px;font-weight:750;text-decoration:none;white-space:nowrap}
+.ag-saved-gcal:hover{background:#076d94}
+.ag-saved-close{border:0;background:transparent;color:inherit;font-size:20px;line-height:1;padding:2px 6px;border-radius:6px}
+.ag-saved-close:hover{background:rgba(20,92,61,.1)}
+html[data-theme=dark] .ag-saved{background:#163a2c;border-color:#2c6a50;color:#bfeed6}
+html[data-theme=dark] .ag-saved-text span{color:#9fd8bb}

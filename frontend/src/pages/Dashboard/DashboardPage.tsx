@@ -7,6 +7,7 @@ import { useAgenda } from '../../components/agenda/useAgenda'
 import CalendarioMes from '../../components/agenda/CalendarioMes'
 import ListaCitas from '../../components/agenda/ListaCitas'
 import FormAgendarCita from '../../components/agenda/FormAgendarCita'
+import AvisoCitaGuardada from '../../components/agenda/AvisoCitaGuardada'
 import { desdeIso, diasSemana, fechaLarga, isoLocal, mesLocal, minutosHasta, nombreMes, sumarDias, sumarMeses } from '../../utils/fechas'
 import './dashboard.css'
 import './dashboard-atmosphere.css'
@@ -25,7 +26,7 @@ const capitalizar = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { citas, solicitudes, cargando, error, crear } = useAgenda()
+  const { citas, solicitudes, cargando, error, crear, ultimaCreada, cerrarAviso } = useAgenda()
   const [resumen, setResumen] = useState<DashboardData | null>(null)
   const [vista, setVista] = useState<Vista>('dia')
   const hoy = isoLocal()
@@ -94,6 +95,7 @@ export default function Dashboard() {
     </div>
 
     {error && <div className="alert alert-danger">{error}</div>}
+    {ultimaCreada && <AvisoCitaGuardada cita={ultimaCreada} onCerrar={cerrarAviso} />}
 
     <div className="in-layout">
       <div className="in-col">

@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useAgenda } from '../../components/agenda/useAgenda'
 import CalendarioMes from '../../components/agenda/CalendarioMes'
 import FormAgendarCita from '../../components/agenda/FormAgendarCita'
+import AvisoCitaGuardada from '../../components/agenda/AvisoCitaGuardada'
 import ListaCitas from '../../components/agenda/ListaCitas'
 import { isoLocal, mesLocal, nombreMes } from '../../utils/fechas'
 import './extra.css'
 import '../../components/agenda/agenda.css'
 
 export default function AgendaPage() {
-  const { citas, solicitudes, error, crear, eliminar } = useAgenda()
+  const { citas, solicitudes, error, crear, eliminar, ultimaCreada, cerrarAviso } = useAgenda()
   const [mes, setMes] = useState(mesLocal())
   const [fecha, setFecha] = useState('')
   const hoy = isoLocal()
@@ -25,6 +26,7 @@ export default function AgendaPage() {
       <input type="month" aria-label="Mes" value={mes} onChange={e => e.target.value && setMes(e.target.value)} />
     </header>
     {error && <div className="alert alert-danger">{error}</div>}
+    {ultimaCreada && <AvisoCitaGuardada cita={ultimaCreada} onCerrar={cerrarAviso} />}
     <div className="x-columns">
       <div className="x-card">
         <h2>{nombreMes(mes)}</h2>
