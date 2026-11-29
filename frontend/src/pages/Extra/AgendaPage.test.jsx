@@ -33,6 +33,19 @@ describe('AgendaPage', () => {
     expect(url.searchParams.get('dates')).toBe('20990310T111500/20990310T121500')
     expect(url.searchParams.get('text')).toBe('Evaluación psicolaboral · Luis Rojas')
 
+    // Descarga del archivo .ics (Outlook / Apple Calendar)
+    const crearUrl = vi.fn(() => 'blob:cita'), revocar = vi.fn()
+    globalThis.URL.createObjectURL = crearUrl
+    globalThis.URL.revokeObjectURL = revocar
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar .ics' }))
+    expect(crearUrl).toHaveBeenCalledTimes(1)
+    const blob = crearUrl.mock.calls[0][0]
+    expect(blob.type).toBe('text/calendar;charset=utf-8')
+    expect(await blob.text()).toContain('DTSTART;TZID=America/Santiago:20990310T111500')
+    expect(clickSpy.mock.contexts[0].download).toBe('cita-2099-03-10-luis-rojas.ics')
+    clickSpy.mockRestore()
+
     fireEvent.click(screen.getByLabelText('Cerrar aviso'))
     expect(screen.queryByText('✓ Cita guardada')).not.toBeInTheDocument()
   })

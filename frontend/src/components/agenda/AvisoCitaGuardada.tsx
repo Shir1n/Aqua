@@ -1,5 +1,5 @@
 import type { EventoAgenda } from '../../api'
-import { urlGoogleCalendar } from '../../utils/calendarioExterno'
+import { descargarIcs, urlGoogleCalendar } from '../../utils/calendarioExterno'
 import { fechaLarga } from '../../utils/fechas'
 import { IconoAgregarCalendario } from './ListaCitas'
 
@@ -20,6 +20,9 @@ export default function AvisoCitaGuardada({ cita, onCerrar }: Props) {
         <a className="ag-saved-gcal" href={urlGoogleCalendar(cita)} target="_blank" rel="noopener noreferrer">
           <IconoAgregarCalendario /> Agregar a Google Calendar
         </a>
+        <button type="button" className="ag-saved-ics" title="Archivo para Outlook, Apple Calendar u otros" onClick={() => descargarIcs(cita)}>
+          Descargar .ics
+        </button>
         <button type="button" className="ag-saved-close" aria-label="Cerrar aviso" onClick={onCerrar}>×</button>
       </div>
     </div>

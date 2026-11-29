@@ -62,3 +62,6 @@ html[data-theme=dark] .ag-gcal{border-color:#365567;color:#7fd3ef}
 .ag-saved-close:hover{background:rgba(20,92,61,.1)}
 html[data-theme=dark] .ag-saved{background:#163a2c;border-color:#2c6a50;color:#bfeed6}
 html[data-theme=dark] .ag-saved-text span{color:#9fd8bb}
+.ag-saved-ics{border:1px solid #7cc3a0;background:transparent;color:inherit;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.ag-saved-ics:hover{background:rgba(20,92,61,.08)}
+html[data-theme=dark] .ag-saved-ics{border-color:#2c6a50}
