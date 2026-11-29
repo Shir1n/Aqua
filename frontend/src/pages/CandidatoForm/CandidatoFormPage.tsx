@@ -102,8 +102,9 @@ export default function CandidatoForm() {
           {error && <div className="alert alert-danger">{error}</div>}
 
           <div className="sigma-field sigma-field-full">
-            <label className="form-label">Nombre *</label>
+            <label className="form-label" htmlFor="candidato-nombre">Nombre *</label>
             <input
+              id="candidato-nombre"
               className="form-control"
               required
               value={form.nombre}
@@ -111,8 +112,9 @@ export default function CandidatoForm() {
             />
           </div>
           <div className="sigma-field">
-            <label className="form-label">Correo *</label>
+            <label className="form-label" htmlFor="candidato-correo">Correo *</label>
             <input
+              id="candidato-correo"
               className="form-control"
               type="email"
               required
@@ -121,8 +123,9 @@ export default function CandidatoForm() {
             />
           </div>
           <div className="sigma-field">
-            <label className="form-label">Teléfono</label>
+            <label className="form-label" htmlFor="candidato-telefono">Teléfono</label>
             <input
+              id="candidato-telefono"
               className="form-control"
               value={form.telefono}
               onChange={(e) => update('telefono', e.target.value)}
