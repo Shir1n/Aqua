@@ -12,5 +12,14 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.ts',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      // main.tsx solo monta <App/> en el DOM; los .d.ts no tienen código ejecutable.
+      exclude: ['src/main.tsx', 'src/**/*.d.ts', 'src/test/**'],
+      reporter: ['text', 'html', 'json-summary', 'lcov'],
+      reportsDirectory: './coverage',
+      thresholds: { lines: 85 },
+    },
   },
 })
