@@ -13,7 +13,7 @@ import { getToken } from '../session'
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `side-nav-link${isActive ? ' active' : ''}`
 
-function Icon({ name }: { name: 'dashboard' | 'users' | 'requests' | 'calendar' | 'statistics' | 'settings' | 'logout' | 'kanban' | 'tools' }) {
+function Icon({ name }: { name: 'dashboard' | 'users' | 'requests' | 'statistics' | 'settings' | 'logout' | 'kanban' | 'tools' }) {
   const common = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
 
   if (name === 'dashboard') return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
@@ -21,7 +21,6 @@ function Icon({ name }: { name: 'dashboard' | 'users' | 'requests' | 'calendar' 
   if (name === 'requests') return <svg {...common}><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></svg>
   if (name === 'kanban') return <svg {...common}><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="10" y="3" width="6" height="12" rx="1"/><rect x="18" y="3" width="4" height="16" rx="1"/></svg>
   if (name === 'tools') return <svg {...common}><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/></svg>
-  if (name === 'calendar') return <svg {...common}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18" /><path d="M8 14h3M8 17h3M15 14h2" /></svg>
   if (name === 'statistics') return <svg {...common}><path d="M4 20V12M10 20V5M16 20v-9M22 20V8" /><path d="M2 20h22" /></svg>
   if (name === 'settings') return <svg {...common}><path d="M10.5 2.8h3l.6 2.1a7.8 7.8 0 0 1 1.7.9l2.1-.6 2.1 2.1-.7 2.1c.4.5.7 1.1.9 1.7l2.1.6v3l-2.1.6a7.8 7.8 0 0 1-.9 1.7l.7 2.1-2.1 2.1-2.1-.7a7.8 7.8 0 0 1-1.7.9l-.6 2.1h-3l-.6-2.1a7.8 7.8 0 0 1-1.7-.9l-2.1.7-2.1-2.1.7-2.1a7.8 7.8 0 0 1-.9-1.7l-2.1-.6v-3l2.1-.6a7.8 7.8 0 0 1 .9-1.7l-.7-2.1 2.1-2.1 2.1.6a7.8 7.8 0 0 1 1.7-.9z" transform="translate(1 0) scale(.92)" /><circle cx="12" cy="12" r="3" /></svg>
   return <svg {...common}><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /><path d="M21 3v18" /></svg>
@@ -188,7 +187,6 @@ export default function Layout() {
           </NavLink>
           <NavLink className={navLinkClass} to="/kanban" onClick={closeMenu}><Icon name="kanban" /><span>Tablero Kanban</span></NavLink>
           <NavLink className={navLinkClass} to="/herramientas" onClick={closeMenu}><Icon name="tools" /><span>Herramientas</span></NavLink>
-          <NavLink className={navLinkClass} to="/agenda" onClick={closeMenu}><Icon name="calendar" /><span>Calendario</span></NavLink>
           <NavLink className={navLinkClass} to="/estadisticas" onClick={closeMenu}><Icon name="statistics" /><span>Estadísticas</span></NavLink>
           {user?.rol === 'Administrador' && <NavLink className={navLinkClass} to="/usuarios" onClick={closeMenu}><Icon name="settings" /><span>Usuarios</span></NavLink>}
         </nav>

@@ -15,7 +15,7 @@ interface Props {
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const DIAS_CORTOS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
-export default function CalendarioMes({ mes, citas, seleccionada, onSeleccionar, compacto = false, returnTo = '/agenda' }: Props) {
+export default function CalendarioMes({ mes, citas, seleccionada, onSeleccionar, compacto = false, returnTo = '/' }: Props) {
   const hoy = isoLocal()
   const porDia = new Map<string, EventoAgenda[]>()
   for (const c of citas) porDia.set(c.fecha, [...(porDia.get(c.fecha) ?? []), c])

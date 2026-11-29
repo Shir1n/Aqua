@@ -26,7 +26,8 @@ const capitalizar = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { citas, solicitudes, cargando, error, crear, ultimaCreada, cerrarAviso } = useAgenda()
+  const { citas, solicitudes, cargando, error, crear, eliminar, ultimaCreada, cerrarAviso } = useAgenda()
+  const quitarCita = (id: number) => void eliminar(id)
   const [resumen, setResumen] = useState<DashboardData | null>(null)
   const [vista, setVista] = useState<Vista>('dia')
   const hoy = isoLocal()
@@ -125,6 +126,7 @@ export default function Dashboard() {
         {veTodo && <label className="in-filter"><input type="checkbox" checked={soloMias} onChange={e => setSoloMias(e.target.checked)} /> Solo mis citas</label>}
 
         {vista === 'dia' && <ListaCitas
+          onEliminar={quitarCita}
           citas={citasDia}
           solicitudes={solicitudes}
           destacada={proxima?.id}
@@ -132,7 +134,7 @@ export default function Dashboard() {
         />}
         {vista === 'dia' && siguientes.length > 0 && <section className="in-upcoming">
           <h3>Próximas citas</h3>
-          <ListaCitas citas={siguientes} solicitudes={solicitudes} mostrarFecha />
+          <ListaCitas citas={siguientes} solicitudes={solicitudes} mostrarFecha onEliminar={quitarCita} />
           <button type="button" className="in-link" onClick={() => setVista('semana')}>Ver la semana →</button>
         </section>}
 
@@ -141,7 +143,7 @@ export default function Dashboard() {
             const delDia = visibles.filter(c => c.fecha === d)
             return <section key={d} className={d === hoy ? 'in-week-today' : ''}>
               <h3><button type="button" className="in-link" onClick={() => irADia(d)}>{capitalizar(fechaLarga(d))}</button>{d === hoy && <span>Hoy</span>}</h3>
-              {delDia.length ? <ListaCitas citas={delDia} solicitudes={solicitudes} /> : <p className="in-week-empty">Sin citas</p>}
+              {delDia.length ? <ListaCitas citas={delDia} solicitudes={solicitudes} onEliminar={quitarCita} /> : <p className="in-week-empty">Sin citas</p>}
             </section>
           })}
         </div>}
@@ -194,7 +196,7 @@ export default function Dashboard() {
             <button type="button" aria-label="Mes siguiente" onClick={() => setMesMini(sumarMeses(mesMini, 1))}>›</button>
           </div>
           <CalendarioMes compacto mes={mesMini} citas={visibles} seleccionada={fecha} onSeleccionar={irADia} />
-          <Link to="/agenda" className="in-more">Abrir calendario completo →</Link>
+          <button type="button" className="in-more in-link" onClick={() => { setFecha(fecha.startsWith(mesMini) ? fecha : `${mesMini}-01`); setVista('mes') }}>Ver mes completo →</button>
         </article>
 
       </aside>

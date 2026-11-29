@@ -73,7 +73,7 @@ Confirma la ruta `frontend/src/assets/logo_pag_inicio.png`. El archivo tiene esp
 Los estilos están en `dashboard-reference.css` y `dashboard-atmosphere.css`; la imagen en `assets/dashboard-centro-cultivo.webp`. `background-size: cover` recorta la imagen; para vista panorámica usa ajuste al ancho y `background-position:center top`. Ajusta contraste de títulos con CSS específico del Dashboard, sin cambiar las tarjetas.
 
 ## 22. Botón «Ver calendario» no navega
-La ruta real es `/agenda`, **no** `/calendario`. Comprueba que el enlace de Actividad reciente en `DashboardPage.tsx` use `/agenda`.
+La agenda ahora está en el Inicio (`/`); `/agenda` redirige allí y ya no existe la página Calendario en el menú. Para ver el mes completo usa la pestaña **Mes** del Inicio o «Ver mes completo →» del minicalendario.
 
 ## 23. Botón «Volver» de solicitud lleva siempre a Solicitudes
 Las primeras versiones tenían destino fijo. En versiones posteriores el origen se pasa por React Router `state`. Abre el detalle desde Dashboard, Kanban o Buscador y verifica el retorno. Si llegas por URL directa, el listado de Solicitudes es el destino seguro.
@@ -88,7 +88,7 @@ Comprueba que backend esté en 3001, sesión válida y permisos de actualizació
 Confirma que `KanbanPage.tsx` importe `kanban-colors.css`. Limpia caché y comprueba selectores de tema. Los estados válidos en la BD son `Pendiente`, `En proceso`, `Finalizada`; evita cambiar estas cadenas por plurales en las llamadas a API.
 
 ## 27. Calendario: no puedo agendar haciendo clic en el día
-La agenda está en `/agenda`. Comprueba que el día sea interactivo y que la creación envíe fecha/hora válidas. Revisa permisos y respuesta de `/api/extra/agenda`; si falla con `ECONNREFUSED`, vuelve al punto 6.
+La agenda está en el Inicio (`/`): usa «+ Agendar cita» o elige un día en el minicalendario. Comprueba que el día sea interactivo y que la creación envíe fecha/hora válidas. Revisa permisos y respuesta de `/api/extra/agenda`; si falla con `ECONNREFUSED`, vuelve al punto 6.
 
 ## 28. Formulario de candidatos: faltan cargos o desplegable se corta
 Se cambió el selector por **Familia de cargo → Cargo**, con opción de cargo personalizado. Revisa `CandidatoFormPage.tsx`, `catalogoCargosReferencia.ts` y `sigma-forms.css`. Los cargos son referencias de la aplicación, no un catálogo oficial de AquaChile.

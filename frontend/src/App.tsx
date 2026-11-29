@@ -10,7 +10,6 @@ import CandidatoForm from './pages/CandidatoForm/CandidatoFormPage'
 import Solicitudes from './pages/Solicitudes/SolicitudesPage'
 import SolicitudForm from './pages/SolicitudForm/SolicitudFormPage'
 import SolicitudDetalle from './pages/SolicitudDetalle/SolicitudDetallePage'
-import AgendaPage from './pages/Extra/AgendaPage'
 import EstadisticasPage from './pages/Extra/EstadisticasPage'
 import UsuariosPage from './pages/Extra/UsuariosPage'
 import KanbanPage from './pages/Extra/KanbanPage'
@@ -50,7 +49,8 @@ export default function App() {
             <Route path="/buscar" element={<BusquedaPage/>}/>
             <Route path="/candidatos/:id/historial" element={<HistorialCandidatoPage/>}/>
             <Route path="/herramientas" element={<HerramientasPage/>}/>
-            <Route path="/agenda" element={<AgendaPage/>}/>
+            {/* La agenda vive en el Inicio; se mantiene /agenda para no romper enlaces antiguos. */}
+            <Route path="/agenda" element={<Navigate to="/" replace />}/>
             <Route path="/estadisticas" element={<EstadisticasPage/>}/>
             <Route path="/usuarios" element={<AdminOnly><UsuariosPage/></AdminOnly>}/>
           </Route>
