@@ -1,7 +1,7 @@
 # Informe de pruebas
 
 **Proyecto:** SIGMA-Aqua · Evaluación Parcial N° 3 (DSY1104, Desarrollo Fullstack II)
-**Versión evaluada:** rama `main`, commit `3e16ce7` (29-11-2026)
+**Versión evaluada:** rama `main`, commit `51849f8` (29-11-2026)
 **Entorno:** Node.js v24.16.0 · npm 11.13.0 · Windows 11
 
 Este informe reúne la evidencia de calidad de software que pide la pauta (punto 10): pruebas unitarias
@@ -12,11 +12,11 @@ superior al 85 % en cada proyecto, con los comandos para reproducirla y los repo
 
 | Proyecto | Archivos de prueba | Pruebas | Líneas | Sentencias | Funciones | Ramas |
 |---|---:|---:|---:|---:|---:|---:|
-| **Backend** (Node.js + Express + SQLite) | 11 | 177 | **96,19 %** ✅ | 94,6 % | 97,88 % | 86,75 % |
+| **Backend** (Node.js + Express + SQLite) | 11 | 179 | **96,2 %** ✅ | 94,6 % | 97,9 % | 86,68 % |
 | **Frontend** (React + TypeScript) | 27 | 147 | **92,8 %** ✅ | 89,05 % | 85,2 % | 79,49 % |
 | *Umbral de la pauta* | | | *≥ 85 %* | | | |
 
-- **Todas las pruebas pasan** (177 en backend y 147 en frontend).
+- **Todas las pruebas pasan** (179 en backend y 147 en frontend).
 - La métrica exigida (**líneas de código**) supera el 85 % en ambos proyectos. Los comandos de cobertura
   están configurados con `thresholds: { lines: 85 }`: si la cobertura de líneas bajara de ese valor,
   el comando termina con error.
@@ -112,12 +112,12 @@ Todos los datos y archivos son **ficticios**.
 | `test/email.test.js` | 9 | Configuración SMTP, escapado de HTML, destinatarios rechazados y avisos de nueva solicitud (nodemailer simulado) |
 | `test/extra.test.js` | 18 | Agenda y recordatorios, notificaciones, dashboard y estadísticas, administración de usuarios, auditoría, respaldo SQLite, errores 404 y 500 genérico, Swagger y comparación de rutas documentadas con las reales |
 | `test/ia-rutas.test.js` | 8 | Rutas del asistente de IA: análisis, consulta y revisión humana obligatoria |
-| `test/ia.test.js` | 30 | Asistente de IA: anonimización del CV (no se envían nombre, correo, RUT ni teléfono), construcción del prompt, análisis con Anthropic y con Gemini (clientes simulados), validación del esquema de la respuesta, lectura del texto del CV y configuración del proveedor |
+| `test/ia.test.js` | 32 | Asistente de IA: anonimización del CV (no se envían nombre, correo, RUT ni teléfono), construcción del prompt, análisis con Anthropic y con Gemini (clientes simulados), validación del esquema de la respuesta, lectura del texto del CV y configuración del proveedor |
 | `test/ofertas.test.js` | 31 | Validaciones de oferta; crear, editar, publicar, despublicar y eliminar con permisos; portal público (búsqueda y filtros por familia y modalidad); postulación con CV, carpeta privada, duplicados y límite 429 |
 | `test/postulaciones.test.js` | 14 | Listado con filtros, detalle, descarga del CV solo con sesión, cambios de estado, derivar a evaluación (también con el CV perdido en disco) |
 | `test/solicitud-publica.test.js` | 7 | Formulario público de solicitud: validaciones, carpeta, notificaciones, avisos por correo y límite 429 |
 | `test/solicitudes.test.js` | 21 | Listado y filtros; crear solicitud con carpeta y Excel prellenado; documentos; estados Pendiente → En proceso → Finalizada; reglas del Evaluador; evaluación borrador y final escrita en el informe |
-| **Total** | **177** | |
+| **Total** | **179** | |
 
 ### Cobertura por archivo
 
@@ -128,7 +128,7 @@ Todos los datos y archivos son **ficticios**.
 | `src/carpetas.js` | 91,66 % | 89,33 % | 100 % | 77,27 % |
 | `src/db.js` | 100 % | 96,29 % | 100 % | 57,14 % |
 | `src/docs/openapi.js` | 100 % | 100 % | 100 % | 100 % |
-| `src/ia.js` | 87,75 % | 87,39 % | 100 % | 80,5 % |
+| `src/ia.js` | 87,87 % | 87,6 % | 100 % | 80 % |
 | `src/informe.js` | 100 % | 97,02 % | 100 % | 84,21 % |
 | `src/limites.js` | 100 % | 73,33 % | 75 % | 66,66 % |
 | `src/routes/auth.js` | 100 % | 97,22 % | 100 % | 88 % |
@@ -252,6 +252,6 @@ Se informan para que la evidencia sea fiel a lo que realmente cubren las pruebas
 ## 9. Conclusión
 
 Los dos proyectos cuentan con pruebas automatizadas reproducibles con un solo comando, aisladas de los datos
-reales, que superan el **85 % de cobertura de líneas** exigido: **96,19 % en el backend** y
+reales, que superan el **85 % de cobertura de líneas** exigido: **96,2 % en el backend** y
 **92,8 % en el frontend**. Cubren todos los escenarios mínimos de la pauta (autorización, ofertas,
 postulación con CV, validaciones, cambio de estados y flujo integrado).

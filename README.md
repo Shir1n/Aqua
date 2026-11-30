@@ -36,6 +36,8 @@ del área de Reclutamiento y Selección: React + Vite en el frontend, Node.js + 
 
 También puedes usar `make dev` si tienes `make` disponible; el Makefile instala dependencias en cada ejecución.
 
+**Datos de demostración:** para presentar el sistema con datos 100 % ficticios e iguales en cualquier computador, detén el backend y ejecuta `npm run demo -- --confirmar` desde `backend/`. No borra nada: tus datos actuales se mueven a `backend/data-respaldo-<fecha>/`. Ver [`docs/datos-demo.md`](docs/datos-demo.md), con las cuentas de prueba y un guion sugerido.
+
 | Qué | Dirección habitual |
 |---|---|
 | Panel interno | `http://localhost:5173` |
@@ -60,7 +62,7 @@ en cada uno**, medida por separado:
 
 | Proyecto | Pruebas | Cobertura de líneas |
 |---|---:|---:|
-| Backend (Vitest + supertest) | 177 | **96,19 %** |
+| Backend (Vitest + supertest) | 179 | **96,2 %** |
 | Frontend (Vitest + React Testing Library + user-event) | 147 | **92,8 %** |
 
 Para reproducirlo (no requiere `.env`, servidores ni claves):
@@ -85,6 +87,7 @@ datos ficticios: nunca modifican `backend/data`.
 | [`docs/informe-de-pruebas.md`](docs/informe-de-pruebas.md) | Informe de pruebas y cobertura de frontend y backend |
 | [`docs/portal-empleos.md`](docs/portal-empleos.md) | Ofertas, portal público y postulaciones con CV |
 | [`docs/asistente-ia.md`](docs/asistente-ia.md) | Asistente de IA: qué hace, límites, privacidad y configuración |
+| [`docs/datos-demo.md`](docs/datos-demo.md) | Datos de demostración ficticios (`npm run demo`) y guion de la presentación |
 | [`docs/registro-cuentas.md`](docs/registro-cuentas.md) | Registro de cuentas y contraseñas iniciales |
 | [`docs/README.md`](docs/README.md) | Índice del resto de la documentación técnica |
 | `/api/docs` | Swagger UI de la API (con el servidor en marcha) |

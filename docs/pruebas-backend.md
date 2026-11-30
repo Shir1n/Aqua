@@ -41,13 +41,13 @@ El reporte HTML queda en `backend/coverage/index.html` (la carpeta está ignorad
 
 ## Resultado
 
-177 pruebas en 11 archivos, todas aprobadas (incluye las del asistente de IA).
+179 pruebas en 11 archivos, todas aprobadas (incluye las del asistente de IA).
 
 | Métrica | Cobertura |
 |---|---|
-| Líneas | **96,19 %** |
+| Líneas | **96,2 %** |
 | Sentencias | 94,6 % |
-| Funciones | 97,88 % |
-| Ramas | 86,75 % |
+| Funciones | 97,9 % |
+| Ramas | 86,68 % |
 
 Se excluye `src/index.js`, que solo pone la app a escuchar en un puerto; la app completa se prueba a través de `createApp()`.

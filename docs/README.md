@@ -16,6 +16,7 @@ Automatización del flujo completo de evaluación psicolaboral en el área de Re
 | [Etapa 3](etapas/etapa-3-asistente-entrevista.md) | Agente Copilot de entrevista |
 | [Portal de empleos](portal-empleos.md) | Ofertas laborales, portal público y postulaciones con CV |
 | [Asistente de IA](asistente-ia.md) | Apoyo a la evaluación con CV anonimizado y revisión humana |
+| [Datos de demostración](datos-demo.md) | Datos ficticios con `npm run demo` y guion de la presentación |
 | [Registro de cuentas](registro-cuentas.md) | Registro con código por correo y contraseñas iniciales |
 | [Informe de pruebas](informe-de-pruebas.md) | Cobertura y resultados de frontend y backend (≥ 85 %) |
 | [Pruebas del backend](pruebas-backend.md) y [del frontend](pruebas-frontend.md) | Cómo ejecutarlas y qué verifican |
