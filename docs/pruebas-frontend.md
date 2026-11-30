@@ -3,6 +3,8 @@
 Pruebas unitarias y funcionales de interfaz (React) con **Vitest**, **React Testing Library** y
 **user-event**, y cobertura **v8**.
 
+> Resultados completos de backend y frontend, cobertura por archivo y limitaciones: [Informe de pruebas](informe-de-pruebas.md).
+
 ## Cómo ejecutarlas
 
 ```bash
@@ -39,14 +41,14 @@ El reporte HTML queda en `frontend/coverage/index.html` (ignorado por git).
 
 ## Resultado
 
-142 pruebas en 26 archivos, todas aprobadas.
+147 pruebas en 27 archivos, todas aprobadas.
 
 | Métrica | Cobertura |
 |---|---|
-| Líneas | **92,98 %** |
-| Sentencias | 89,18 % |
-| Funciones | 85,49 % |
-| Ramas | 79,80 % |
+| Líneas | **92,8 %** |
+| Sentencias | 89,05 % |
+| Funciones | 85,2 % |
+| Ramas | 79,49 % |
 
 Se excluye `src/main.tsx`, que solo monta `<App/>` en el DOM.
 
