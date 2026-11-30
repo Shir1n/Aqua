@@ -1,5 +1,4 @@
-import { loadEnvFile } from 'node:process'
-try { loadEnvFile(new URL('../.env', import.meta.url)) } catch (error) { if (error.code !== 'ENOENT') throw error }
+import './env.js'
 import { initDb } from './db.js'
 import { createApp } from './app.js'
 
