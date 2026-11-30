@@ -11,8 +11,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.js'],
-      // index.js solo pone la app a escuchar en un puerto; la app se prueba completa vía createApp().
-      exclude: ['src/index.js'],
+      // index.js solo pone la app a escuchar y env.js solo carga backend/.env; la app se prueba completa vía createApp().
+      exclude: ['src/index.js', 'src/env.js'],
       reporter: ['text', 'html', 'json-summary', 'lcov'],
       reportsDirectory: './coverage',
       thresholds: { lines: 85 },

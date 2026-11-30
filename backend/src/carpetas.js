@@ -6,10 +6,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 
 // Misma carpeta de datos que db.js (AQUA_DATA_DIR la reemplaza, p. ej. en las pruebas).
 export const DATA_DIR = process.env.AQUA_DATA_DIR ? resolve(process.env.AQUA_DATA_DIR) : resolve(__dirname, '..', 'data')
-export const SOLICITUDES_DIR = join(DATA_DIR, 'solicitudes')
+// Carpetas de solicitudes y postulaciones (CV, informes, pautas). AQUA_CARPETAS_DIR las lleva a otra
+// ubicación, p. ej. una carpeta sincronizada con Google Drive. La base SQLite y los temporales siguen
+// en DATA_DIR: una base dentro de una carpeta sincronizada se puede corromper.
+export const ARCHIVOS_DIR = process.env.AQUA_CARPETAS_DIR?.trim() ? resolve(process.env.AQUA_CARPETAS_DIR.trim()) : DATA_DIR
+export const SOLICITUDES_DIR = join(ARCHIVOS_DIR, 'solicitudes')
 export const UPLOADS_TMP_DIR = join(DATA_DIR, 'uploads', 'tmp')
 export const PLANTILLAS_DIR = resolve(__dirname, '..', '..', 'plantillas')
-export const POSTULACIONES_DIR = join(DATA_DIR, 'postulaciones')
+export const POSTULACIONES_DIR = join(ARCHIVOS_DIR, 'postulaciones')
 
 mkdirSync(SOLICITUDES_DIR, { recursive: true })
 mkdirSync(UPLOADS_TMP_DIR, { recursive: true })
@@ -37,18 +41,29 @@ export function normalizarNombre(nombre) {
   )
 }
 
-/** Ruta absoluta de un documento guardado, validando que no salga de DATA_DIR. */
+/** Ruta absoluta de un documento guardado, validando que no salga de ARCHIVOS_DIR. */
 export function rutaAbsoluta(rutaRelativa) {
-  const abs = resolve(DATA_DIR, rutaRelativa)
-  if (abs !== DATA_DIR && !abs.startsWith(DATA_DIR + sep)) {
+  const abs = resolve(ARCHIVOS_DIR, rutaRelativa)
+  if (abs !== ARCHIVOS_DIR && !abs.startsWith(ARCHIVOS_DIR + sep)) {
     throw Object.assign(new Error('Ruta de documento inválida'), { status: 400 })
   }
   return abs
 }
 
+/** Mueve un archivo; si el destino está en otra unidad (p. ej. G: de Google Drive), lo copia y borra el original. */
+export function moverArchivo(origen, destino) {
+  try {
+    renameSync(origen, destino)
+  } catch (err) {
+    if (err.code !== 'EXDEV') throw err
+    copyFileSync(origen, destino)
+    rmSync(origen, { force: true })
+  }
+}
+
 /**
  * Crea la carpeta de la solicitud con CV, descriptor, formulario y plantillas.
- * Devuelve la carpeta (relativa a DATA_DIR), los documentos creados y advertencias.
+ * Devuelve la carpeta (relativa a ARCHIVOS_DIR), los documentos creados y advertencias.
  * Si algo falla, borra la carpeta y relanza el error.
  */
 export function crearCarpetaSolicitud({ solicitudId, nombreCandidato, familiaCargo, cv, descriptor, formulario }) {
@@ -61,7 +76,7 @@ export function crearCarpetaSolicitud({ solicitudId, nombreCandidato, familiaCar
     documentos.push({
       tipo,
       nombre: archivoAbs.slice(carpetaAbs.length + 1),
-      ruta: relative(DATA_DIR, archivoAbs).split(sep).join('/'),
+      ruta: relative(ARCHIVOS_DIR, archivoAbs).split(sep).join('/'),
     })
   }
 
@@ -69,12 +84,12 @@ export function crearCarpetaSolicitud({ solicitudId, nombreCandidato, familiaCar
   try {
     if (cv) {
       const destino = join(carpetaAbs, `CV_${nombre}${extname(cv.originalname).toLowerCase()}`)
-      renameSync(cv.path, destino)
+      moverArchivo(cv.path, destino)
       registrar('cv', destino)
     }
     if (descriptor) {
       const destino = join(carpetaAbs, `Descriptor_${nombre}${extname(descriptor.originalname).toLowerCase()}`)
-      renameSync(descriptor.path, destino)
+      moverArchivo(descriptor.path, destino)
       registrar('descriptor', destino)
     }
 
@@ -106,7 +121,7 @@ export function crearCarpetaSolicitud({ solicitudId, nombreCandidato, familiaCar
   }
 
   return {
-    carpeta: relative(DATA_DIR, carpetaAbs).split(sep).join('/'),
+    carpeta: relative(ARCHIVOS_DIR, carpetaAbs).split(sep).join('/'),
     carpetaAbs,
     documentos,
     advertencias,
@@ -125,11 +140,11 @@ export function guardarArchivoEnCarpeta({ carpeta, nombreCandidato, tipo, file }
   if (!existsSync(carpetaAbs)) mkdirSync(carpetaAbs, { recursive: true })
   const nombre = `${PREFIJO_ARCHIVO[tipo]}_${normalizarNombre(nombreCandidato)}${extname(file.originalname).toLowerCase()}`
   const destino = join(carpetaAbs, nombre)
-  renameSync(file.path, destino)
-  return { tipo, nombre, ruta: relative(DATA_DIR, destino).split(sep).join('/') }
+  moverArchivo(file.path, destino)
+  return { tipo, nombre, ruta: relative(ARCHIVOS_DIR, destino).split(sep).join('/') }
 }
 
-/** Borra la carpeta de una solicitud (ruta relativa a DATA_DIR). No falla si no existe. */
+/** Borra la carpeta de una solicitud (ruta relativa a ARCHIVOS_DIR). No falla si no existe. */
 export function borrarCarpeta(carpeta) {
   if (!carpeta) return
   const abs = rutaAbsoluta(carpeta)
@@ -147,11 +162,11 @@ export function crearCarpetaPostulacion({ postulacionId, nombre, cv }) {
   mkdirSync(carpetaAbs, { recursive: false })
   try {
     const destino = join(carpetaAbs, `CV_${normalizado}${extname(cv.originalname).toLowerCase()}`)
-    renameSync(cv.path, destino)
+    moverArchivo(cv.path, destino)
     return {
-      carpeta: relative(DATA_DIR, carpetaAbs).split(sep).join('/'),
+      carpeta: relative(ARCHIVOS_DIR, carpetaAbs).split(sep).join('/'),
       carpetaAbs,
-      documento: { tipo: 'cv', nombre: destino.slice(carpetaAbs.length + 1), ruta: relative(DATA_DIR, destino).split(sep).join('/') },
+      documento: { tipo: 'cv', nombre: destino.slice(carpetaAbs.length + 1), ruta: relative(ARCHIVOS_DIR, destino).split(sep).join('/') },
     }
   } catch (err) {
     rmSync(carpetaAbs, { recursive: true, force: true })
@@ -159,7 +174,7 @@ export function crearCarpetaPostulacion({ postulacionId, nombre, cv }) {
   }
 }
 
-/** Copia un archivo guardado (ruta relativa a DATA_DIR) a un temporal, con la forma de un archivo de multer. */
+/** Copia un archivo guardado (ruta relativa a ARCHIVOS_DIR) a un temporal, con la forma de un archivo de multer. */
 export function copiarATemporal(ruta, nombreOriginal) {
   const origen = rutaAbsoluta(ruta)
   const destino = join(UPLOADS_TMP_DIR, `copia-${Date.now()}-${Math.random().toString(36).slice(2)}${extname(nombreOriginal).toLowerCase()}`)

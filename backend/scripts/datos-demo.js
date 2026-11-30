@@ -6,9 +6,10 @@
 // - Crea una base nueva y la llena usando los flujos reales de la API (portal, derivación, evaluación,
 //   agenda), así se generan carpetas, CV, informes Excel, historial y notificaciones como en el uso real.
 // - No envía correos (desactiva SMTP) ni llama a la IA (sin costo). El análisis de IA se muestra en vivo.
-import { existsSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseEnv } from 'node:util'
 import { generarCvPdf } from './cv-ficticio.js'
 
 export const CLAVE_DEMO = 'Demo-AquaChile-2026'
@@ -32,7 +33,7 @@ Los datos actuales NO se borran: se mueven a backend/data-respaldo-<fecha>/.
   process.exit(1)
 }
 
-// Sin correos durante la carga, aunque el .env tenga SMTP configurado (este script no lee el .env).
+// Sin correos durante la carga, aunque el .env tenga SMTP configurado (del .env solo se lee AQUA_CARPETAS_DIR).
 for (const k of Object.keys(process.env)) if (k.startsWith('SMTP_') || k === 'ADMIN_NOTIFICATION_EMAIL') delete process.env[k]
 
 if (existsSync(carpetaDatos)) {
@@ -48,6 +49,28 @@ if (existsSync(carpetaDatos)) {
     }
     throw err
   }
+}
+
+// Si el .env lleva las carpetas a otra ubicación (AQUA_CARPETAS_DIR, p. ej. Google Drive), la demo
+// las crea allí, igual que el backend. Las carpetas anteriores de esa ubicación también se respaldan.
+if (!process.env.AQUA_CARPETAS_DIR) {
+  try {
+    const valor = parseEnv(readFileSync(join(raiz, '.env'), 'utf8')).AQUA_CARPETAS_DIR
+    if (valor?.trim()) process.env.AQUA_CARPETAS_DIR = valor.trim()
+  } catch (err) { if (err.code !== 'ENOENT') throw err }
+}
+if (process.env.AQUA_CARPETAS_DIR) {
+  const carpetasExternas = resolve(process.env.AQUA_CARPETAS_DIR)
+  const sello = new Date().toLocaleString('sv-SE').replace(/[: ]/g, '-').slice(0, 16)
+  for (const sub of ['solicitudes', 'postulaciones']) {
+    const origen = join(carpetasExternas, sub)
+    if (!existsSync(origen)) continue
+    const respaldo = join(carpetasExternas, `respaldo-${sello}`, sub)
+    mkdirSync(dirname(respaldo), { recursive: true })
+    renameSync(origen, respaldo)
+    console.log(`Carpetas anteriores respaldadas en: ${respaldo}`)
+  }
+  console.log(`Las carpetas de la demo se crean en: ${carpetasExternas}`)
 }
 
 // Los módulos de la app se importan DESPUÉS de mover la carpeta (db.js la crea al importarse).
