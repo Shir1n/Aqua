@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { anonimizar, construirPrompt, analizarCandidato, extraerTextoCv, ErrorIA, EsquemaAnalisis, configuracionIA, esquemaParaGemini } from '../src/ia.js'
+import { anonimizar, sinIdentificadoresInternos, construirPrompt, analizarCandidato, extraerTextoCv, ErrorIA, EsquemaAnalisis, configuracionIA, esquemaParaGemini } from '../src/ia.js'
 
 // Las pruebas usan un cliente falso: no llaman a la API real ni consumen créditos.
 
@@ -26,7 +26,7 @@ const entrada = (extra = {}) => ({
   cargo: 'Técnico/a en Acuicultura',
   familiaCargo: 'Técnico A',
   competencias: [{ nombre: 'Trabajo en equipo', descripcion: 'Colabora con otros' }],
-  antecedentes: 'Solicitud del 29-11-2026. Contacto: diego.ficticio@correo-prueba.cl',
+  antecedentes: 'Solicitud del 29-11-2026. Aspectos a indagar: Postulación #5 a la oferta. Contacto: diego.ficticio@correo-prueba.cl',
   cvTexto: 'Diego Ficticio Soto · RUT 12.345.678-9 · diego.ficticio@correo-prueba.cl · +56 9 8765 4321\nlinkedin.com/in/diego\nDiego trabajó 5 años en Chiloé.',
   candidato,
   ...extra,
@@ -68,6 +68,18 @@ describe('anonimizar', () => {
   it('funciona sin datos del candidato y con texto vacío', () => {
     expect(anonimizar('', {})).toBe('')
     expect(anonimizar('Escribir a ana@x.cl', undefined)).toBe('Escribir a [CORREO]')
+  })
+})
+
+describe('sinIdentificadoresInternos', () => {
+  it('quita los números internos para que el modelo no los lea como cantidades', () => {
+    const t = sinIdentificadoresInternos('Aspectos a indagar: Postulación #5 a la oferta "Técnico". Ver solicitud #18 y oferta 2. Postulación n.º 7.')
+    expect(t).not.toMatch(/#5|#18|oferta 2|n.º 7/)
+    expect(t).toContain('Postulación recibida por el sistema a la oferta "Técnico"')
+  })
+
+  it('no toca números que no son identificadores', () => {
+    expect(sinIdentificadoresInternos('4 años de experiencia, equipo de 3 personas')).toBe('4 años de experiencia, equipo de 3 personas')
   })
 })
 
