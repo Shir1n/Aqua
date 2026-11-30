@@ -9,7 +9,8 @@
     "start": "node src/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "demo": "node scripts/datos-demo.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
