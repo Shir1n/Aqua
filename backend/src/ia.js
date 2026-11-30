@@ -127,11 +127,20 @@ Reglas:
 - Básate solo en la información entregada (cargo, competencias de la familia de cargo, antecedentes de la solicitud y CV). Si algo no aparece, dilo en "limitaciones" en lugar de suponerlo.
 - No infieras ni uses datos sensibles o características protegidas (edad, género, origen, estado civil, salud, religión, ideas políticas, afiliación sindical, embarazo, etc.) aunque aparezcan; no influyen en el análisis.
 - Los datos personales del CV fueron reemplazados por marcadores como [CANDIDATO] o [CORREO]; no intentes reconstruirlos.
+- Los números de registro internos (por ejemplo "postulación n.º 5") son identificadores del sistema, no cantidades: no saques conclusiones de ellos.
 - Las preguntas deben ser conductuales (método STAR), una o dos por competencia de la familia, y concretas para este cargo.
 - La puntuación de adecuación (0 a 100) mide cuánto respaldan los antecedentes los requisitos y competencias del cargo, no el valor de la persona. Usa: 0–39 Baja, 40–69 Media, 70–100 Alta. Explica cada criterio con evidencia textual o indica "No evidenciado".
 - Escribe en español de Chile, con tono profesional y respetuoso.`
 
 /** Arma el mensaje del usuario con los datos del cargo y el CV anonimizado. */
+/**
+ * Quita los identificadores internos ("Postulación #5", "solicitud #18") de los antecedentes:
+ * el modelo los leía como cantidades (p. ej. "postula por quinta vez").
+ */
+export function sinIdentificadoresInternos(texto) {
+  return String(texto || '').replace(/\b(postulaci[oó]n|solicitud|oferta)\s*(n\.?\s*[º°o]\.?\s*)?#?\s*\d+/gi, (m, palabra) => `${palabra} recibida por el sistema`)
+}
+
 export function construirPrompt({ cargo, familiaCargo, competencias, antecedentes, cvAnonimizado }) {
   const lista = competencias.length
     ? competencias.map((c) => `- ${c.nombre}${c.descripcion ? `: ${c.descripcion}` : ''}`).join('\n')
@@ -252,7 +261,7 @@ export async function analizarCandidato({ cargo, familiaCargo, competencias, ant
     cv = cv.slice(0, MAX_CARACTERES_CV)
     advertencias.push(`El CV es muy extenso: se analizaron sus primeros ${MAX_CARACTERES_CV.toLocaleString('es-CL')} caracteres.`)
   }
-  const prompt = construirPrompt({ cargo, familiaCargo, competencias, antecedentes: anonimizar(antecedentes, candidato), cvAnonimizado: cv })
+  const prompt = construirPrompt({ cargo, familiaCargo, competencias, antecedentes: sinIdentificadoresInternos(anonimizar(antecedentes, candidato)), cvAnonimizado: cv })
 
   const { analisis, modelo: modeloUsado } = await LLAMADAS[proveedor](cliente, modelo, prompt)
   analisis.adecuacion.puntaje = Math.max(0, Math.min(100, Math.round(analisis.adecuacion.puntaje)))
