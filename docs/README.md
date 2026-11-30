@@ -14,6 +14,12 @@ Automatización del flujo completo de evaluación psicolaboral en el área de Re
 | [Etapa 1](etapas/etapa-1-flujo-carpetas.md) | Automatización de carpeta + plantillas |
 | [Etapa 2](etapas/etapa-2-integracion-informe.md) | Copilot → Excel del informe |
 | [Etapa 3](etapas/etapa-3-asistente-entrevista.md) | Agente Copilot de entrevista |
+| [Portal de empleos](portal-empleos.md) | Ofertas laborales, portal público y postulaciones con CV |
+| [Asistente de IA](asistente-ia.md) | Apoyo a la evaluación con CV anonimizado y revisión humana |
+| [Registro de cuentas](registro-cuentas.md) | Registro con código por correo y contraseñas iniciales |
+| [Informe de pruebas](informe-de-pruebas.md) | Cobertura y resultados de frontend y backend (≥ 85 %) |
+| [Pruebas del backend](pruebas-backend.md) y [del frontend](pruebas-frontend.md) | Cómo ejecutarlas y qué verifican |
+| Evidencias de cobertura | [backend](evidencias/cobertura-backend.txt) · [frontend](evidencias/cobertura-frontend.txt) |
 
 ## Estructura de artefactos
 
@@ -25,6 +31,6 @@ Automatización del flujo completo de evaluación psicolaboral en el área de Re
 
 ## Stack
 
-- Backend: Node.js + Express + SQLite (`node:sqlite`, `multer`)
+- Backend: Node.js 24 + Express + SQLite (`node:sqlite`, `multer`), JWT y Swagger/OpenAPI
 - Frontend: React + TypeScript (Vite)
 - Objetivo de automatización: Power Automate, SharePoint Online / OneDrive for Business, Copilot Studio
